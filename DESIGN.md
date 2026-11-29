@@ -1,249 +1,248 @@
 # DESIGN.md — Demir Defteri
 
-Design reference and rules for every screen of Demir Defteri, the gym workout log in this repo.
+Bu repodaki antrenman defteri Demir Defteri'nin her ekranı için tasarım referansı ve kurallar.
 
-**Part 1** studies 10 real websites in our niche (workout trackers, training apps and connected fitness)
-and pulls out what makes each one work. **Part 2** turns those findings into rules that every page follows.
-Part 2 is the binding part. Part 1 is the evidence behind it.
+**1. Bölüm**, alanımızdaki 10 gerçek web sitesini (antrenman takip uygulamaları, antrenman programları ve bağlantılı fitness) inceler ve her birini neyin iyi yaptığını çıkarır. **2. Bölüm** bu bulguları her sayfanın uyacağı kurallara dönüştürür. Bağlayıcı olan 2. Bölümdür; 1. Bölüm onun dayanağıdır.
 
-> Screenshots were captured on 2026-11-29 with headless Chromium at 1440×900 (desktop) and
-> 390×844 (phone), then saved in [`design-refs/`](design-refs/). Font names, sizes and colors were
-> read from each live page's computed styles, not estimated from the images. Pages change often;
-> Tonal and Ladder were running Black Friday promotions that day.
+> Ekran görüntüleri 29 Kasım 2026'da başsız (headless) Chromium ile 1440×900 (masaüstü) ve
+> 390×844 (telefon) boyutunda alınıp [`design-refs/`](design-refs/) klasörüne kaydedildi. Yazı tipi,
+> boyut ve renkler görüntüden tahmin edilmedi; her sitenin canlı sayfasındaki hesaplanmış stillerden
+> okundu. Sayfalar sık değişir; o gün Tonal ve Ladder'da Black Friday kampanyası vardı.
 
 ---
 
-## Part 1 — Ten reference sites
+## 1. Bölüm — On referans site
 
-| # | Site | Category | Why it's here |
-|---|------|----------|---------------|
-| 1 | [Hevy](https://www.hevyapp.com) | Workout tracker | Closest product to ours; its set table is our set table |
-| 2 | [Strong](https://www.strong.app) | Workout tracker | The calmest, most restrained tracker brand |
-| 3 | [Boostcamp](https://www.boostcamp.app) | Programs + tracker | Loudest, most "lifter" typography |
-| 4 | [Liftosaur](https://www.liftosaur.com) | Programmable tracker | Friendly, light, dense with features |
-| 5 | [MacroFactor](https://macrofactor.com) | Nutrition + training | Black-and-white discipline, product shown as data |
-| 6 | [Runna](https://www.runna.com) | Training plans | Best dark theme with one warm accent |
-| 7 | [Strava](https://www.strava.com) | Training social | One brand color used everywhere, nothing else |
-| 8 | [Tonal](https://tonal.com) | Connected strength | Premium type, mint highlight band |
-| 9 | [Future](https://future.co) | 1-on-1 coaching | Photo-led, quiet, high-end |
-| 10 | [Ladder](https://www.joinladder.com) | Strength programs | Black with a single neon CTA |
-
----
-
-### 1. Hevy — the set table done right
-
-<img src="design-refs/hevy-desk.jpg" alt="Hevy home page, desktop" width="640"> <img src="design-refs/hevy-phone.jpg" alt="Hevy home page, phone" width="180">
-
-- **Layout:** Classic split hero, with copy on the left and a phone plus watch on the right. Below it, each feature gets one row, with the screenshot and the text alternating sides.
-- **Type:** Inter 600, 64px / 1.2 headline on three short lines ("Log Workouts / **Get Stronger** / Stay Motivated"). The middle line is colored. Body is 14px.
-- **Color:** White and `#F7F9FB` cool grey surfaces, text `#191A1B`, one blue `#267FE8` for the headline word, links and the primary button. Completed sets in the product shot are **green-filled rows**.
-- **Spacing:** Generous gutters around a narrow column. Buttons are 49px tall with a 12px radius.
-- **Take from it:** In the set table, a done set is shown by filling the whole row, not only by a checkmark. Use one accent for actions and keep green for "done".
-
-### 2. Strong — say less
-
-<img src="design-refs/strong-desk.jpg" alt="Strong home page, desktop" width="640"> <img src="design-refs/strong-phone.jpg" alt="Strong home page, phone" width="180">
-
-- **Layout:** A centered hero over a darkened photo, then long alternating phone-and-copy sections, each taking almost a full screen. One full-width **yellow band** ("Strength in Numbers") breaks the rhythm.
-- **Type:** Inter only. 56px / 1.2 at weight 600 for headings, with two-word sentences ("Think less. Lift more.", "Workout. Notebook. Reinvented.").
-- **Color:** Slate navy `#202A35` hero, `#F3F3F3` and white sections, text `#161616`. Yellow `#FCCB26` is used only for the stats band.
-- **Spacing:** A lot of empty space, roughly one idea per viewport. Nothing on the page competes with the phone screenshot.
-- **Take from it:** Short, confident labels. Use a saturated color for one purpose only, here for showing numbers.
-
-### 3. Boostcamp — the lifter's voice
-
-<img src="design-refs/boostcamp-desk.jpg" alt="Boostcamp home page, desktop" width="640"> <img src="design-refs/boostcamp-phone.jpg" alt="Boostcamp home page, phone" width="180">
-
-- **Layout:** A full-bleed dark hero with a gym photo at low opacity and a centered headline. On phone it becomes a stat row (1.5M+ users / 120M+ workouts / 14,000+ programs) right under the CTA. Later sections switch to a warm off-white.
-- **Type:** HM Archivo **900, condensed, uppercase**, 124px with line-height 0.86 and tracking of about +1.5px. Labels are Inter Tight 12px uppercase with **+1.9px tracking**.
-- **Color:** Near-black `#0B0B0A`, warm off-white `#F3F1EC` for both text and light surfaces, muted taupe `#A8A49B` for secondary text. Yellow `#FCC100` is used only for one headline word ("ACTUALLY") and the main CTA.
-- **Spacing:** Very large section padding (about 280–330px top on desktop). The headline lines are set tight, everything else airy.
-- **Take from it:** Condensed heavy capitals feel like a gym. Pair them with a tracked-out small-caps label style. Big numbers with a small caption underneath.
-
-### 4. Liftosaur — friendly density
-
-<img src="design-refs/liftosaur-desk.jpg" alt="Liftosaur home page, desktop" width="640"> <img src="design-refs/liftosaur-phone.jpg" alt="Liftosaur home page, phone" width="180">
-
-- **Layout:** A split hero, then a stack of **tinted rounded panels** (lavender `#EFEAFF`, cream `#FFF8EC`), each holding one feature. The page is long but easy to scan.
-- **Type:** Poppins 700, 48px / 1.2. Two words of the headline are colored differently ("**planner**" purple, "**tracker**" red). Body is 18px / 1.55.
-- **Color:** Purple `#8356F6` primary and teal `#28839F` links on white. Panels are pastel tints of the same hues.
-- **Spacing:** Panels use 24–32px inner padding with a large radius. A lot of content fits without feeling cramped.
-- **Take from it:** Tinted panels group dense tool content well, which suits our Tools tab. Two colored headline words is the limit; more turns into noise.
-
-### 5. MacroFactor — data as decoration
-
-<img src="design-refs/macrofactor-desk.jpg" alt="MacroFactor home page, desktop" width="640"> <img src="design-refs/macrofactor-phone.jpg" alt="MacroFactor home page, phone" width="180">
-
-- **Layout:** A black hero with a short centered title, then three phones in perspective showing **charts and numbers**, not lifestyle photos.
-- **Type:** "Macro Sans", a wide extended face at weight 700, uppercase, 52px with line-height under 1 ("EAT SMARTER"). DM Sans 16 / 24 for body in `#4C4C4C`.
-- **Color:** Strictly black `#000`, white and `#F9F9F9`, with no brand accent at all. The only color on the page comes from the chart lines inside the app screens.
-- **Spacing:** Sections use 64px vertical padding. The pill-shaped "DOWNLOAD" button is small and outlined.
-- **Take from it:** A monochrome frame lets the user's own data be the color. Charts deserve a dark, quiet surround.
-
-### 6. Runna — the best dark theme in the set
-
-<img src="design-refs/runna-desk.jpg" alt="Runna home page, desktop" width="640"> <img src="design-refs/runna-phone.jpg" alt="Runna home page, phone" width="180">
-
-- **Layout:** A centered dark hero over faint topographic line art, a row of five phones, then a **diagonal cut** into white sections. Later there are teal review cards, a "How it works" icon row and an FAQ list.
-- **Type:** Manrope 700, **96px / 0.95, tracking −4.8px (−5%)**. Body is Inter 24 / 1.3 at 60% white opacity. It is the tightest, most confident headline in the set.
-- **Color:** Charcoal `#161616`, coral `#F07561` for headline words and CTAs, a secondary teal `#72BAAF`, and grey `#70767C` for muted text.
-- **Spacing:** CTAs are compact (48px tall, 4px radius), centered with a one-line reassurance underneath ("First week free. Cancel anytime.").
-- **Take from it:** Dark backgrounds need a warm accent. Negative tracking on big headlines. Put a quiet reassurance line right under the main button.
-
-### 7. Strava — one color, total consistency
-
-<img src="design-refs/strava-desk.jpg" alt="Strava home page, desktop" width="640"> <img src="design-refs/strava-phone.jpg" alt="Strava home page, phone" width="180">
-
-- **Layout:** Desktop puts a sign-up card in the middle with action photos on both sides. Phone uses a full-bleed photo with a centered pill CTA.
-- **Type:** Strava's own Boathouse face, with modest sizes (headline around 24px) and 14px UI text with slight positive tracking.
-- **Color:** White and `#F9F8F5` warm grey, text `#43423F`, and one orange `#FC5200` for the logo, the primary button and links. Secondary buttons are near-white with a hairline border.
-- **Spacing:** Compact, functional forms. Buttons are 43px tall with a 4px radius and full width inside the card.
-- **Take from it:** A brand can live entirely in one hue applied with discipline. The UI does not need big type to feel strong.
-
-### 8. Tonal — premium type, one highlight band
-
-<img src="design-refs/tonal-desk.jpg" alt="Tonal home page, desktop" width="640"> <img src="design-refs/tonal-phone.jpg" alt="Tonal home page, phone" width="180">
-
-- **Layout:** A full-bleed photo or video hero with left-aligned copy. Directly under it, a full-width **mint band** carries the most important message and two text links.
-- **Type:** GT Extended 500, **72px / 1.0, tracking −4%**, with GT America 18px / 1.4 body (also slightly negative tracking). CTAs are small uppercase with a trailing arrow.
-- **Color:** Warm white `#FCF8F5`, black text, cream `#F8F0E6` primary button, mint `#80FFBA` for badges and the band, deeper green `#31CC93`.
-- **Spacing:** Buttons are 52px tall with a 10px radius and 8 × 24px padding. The page edge padding is wide and the left alignment strict.
-- **Take from it:** An extended or wide face at large size reads as premium. Use one bright band, not several.
-
-### 9. Future — photography carries the page
-
-<img src="design-refs/future-desk.jpg" alt="Future home page, desktop" width="640"> <img src="design-refs/future-phone.jpg" alt="Future home page, phone" width="180">
-
-- **Layout:** A full-bleed portrait photo with a lower-left text block. On phone it becomes centered text with the app screen below.
-- **Type:** "seasonMix", a **light** (weight 400) display face at 84px / 1.0, tracking −1%, with seasonSans 16px at a 550 weight for body. It is the only site here that whispers instead of shouting.
-- **Color:** Black, white, `#F0F0F0` and grey `#B6B7B8`. All the color comes from the photo.
-- **Spacing:** One white pill button with a soft shadow. Price and terms sit directly under it in small type.
-- **Take from it:** Restraint works: a light headline, one button, and the facts (price) right next to the action.
-
-### 10. Ladder — black and one neon
-
-<img src="design-refs/ladder-desk.jpg" alt="Ladder home page, desktop" width="640"> <img src="design-refs/ladder-phone.jpg" alt="Ladder home page, phone" width="180">
-
-> Ladder's hero photo loads from an image host this environment does not allow, so the screenshot shows a black area where the photo would be. Its type, color and layout are accurate.
-
-- **Layout:** A black page with a promo strip on top, a heavy centered headline, and one pill CTA.
-- **Type:** EK Modena Extended Heavy, uppercase, 50 / 60 with **+1.5px tracking**. Body is SF Pro Display 18px / 1.4.
-- **Color:** `#0E0E0E` and `#FAFAFA` only, plus neon yellow-green `#E6FF00` for the CTA and supporting microcopy.
-- **Spacing:** The CTA is a wide pill (about 190 × 45px). Supporting copy sits in a single line underneath.
-- **Take from it:** On black, one high-luminance accent is enough to make the primary action impossible to miss.
+| # | Site | Tür | Neden burada |
+|---|------|-----|--------------|
+| 1 | [Hevy](https://www.hevyapp.com) | Antrenman takibi | Bize en yakın ürün; set tablosu bizim set tablomuzla aynı |
+| 2 | [Strong](https://www.strong.app) | Antrenman takibi | En sakin, en ölçülü takip uygulaması markası |
+| 3 | [Boostcamp](https://www.boostcamp.app) | Program + takip | En gür, en "salon" havalı tipografi |
+| 4 | [Liftosaur](https://www.liftosaur.com) | Programlanabilir takip | Samimi, açık renkli, özellik dolu |
+| 5 | [MacroFactor](https://macrofactor.com) | Beslenme + antrenman | Siyah-beyaz disiplin, ürün veri olarak gösteriliyor |
+| 6 | [Runna](https://www.runna.com) | Antrenman planları | Setteki en iyi koyu tema, tek sıcak vurgu rengi |
+| 7 | [Strava](https://www.strava.com) | Sporcu sosyal ağı | Her yerde tek marka rengi, başka hiçbir şey yok |
+| 8 | [Tonal](https://tonal.com) | Bağlantılı kuvvet aleti | Premium tipografi, nane yeşili vurgu bandı |
+| 9 | [Future](https://future.co) | Birebir koçluk | Fotoğraf ağırlıklı, sessiz, üst segment |
+| 10 | [Ladder](https://www.joinladder.com) | Kuvvet programları | Siyah zemin, tek neon buton |
 
 ---
 
-### What the ten have in common
+### 1. Hevy — set tablosunun doğru hali
 
-1. **One accent, used for action.** Every site has a single saturated "do this" color: Hevy blue, Strava orange, Runna coral, Ladder neon, Boostcamp yellow. A second color, if present, has a different job (Hevy green = done, Tonal mint = announcement).
-2. **Headlines are big and tight; body is calm.** Display sizes of 48–124px at line-height 0.86–1.2, often with negative tracking (Runna −5%, Tonal −4%). Body text is an ordinary 14–18px sans.
-3. **Lifter brands go condensed or extended, in capitals.** Boostcamp, Ladder and MacroFactor all use heavy uppercase faces. Trackers aimed at a broader audience (Hevy, Strong, Liftosaur) use a friendly geometric sans in sentence case.
-4. **Numbers are shown, not described.** Stat rows (Boostcamp, Strong), set tables (Hevy, Liftosaur) and charts (MacroFactor) are the visuals, so the product itself does the selling.
-5. **Neutrals are tinted, not pure grey.** Warm: Boostcamp `#F3F1EC`, Strava `#F9F8F5`, Tonal `#FCF8F5`. Cool: Hevy `#F7F9FB`, Strong `#202A35`.
-6. **Tap targets are 42–52px with modest radii** (4px Strava/Runna/Boostcamp, 10–12px Tonal/Hevy, or a full pill for Ladder/Future/Strava mobile).
-7. **One idea per screen** on mobile. Phone layouts stack to a single column and keep one CTA visible at a time.
+<img src="design-refs/hevy-desk.jpg" alt="Hevy ana sayfası, masaüstü" width="640"> <img src="design-refs/hevy-phone.jpg" alt="Hevy ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Klasik ikiye bölünmüş giriş: solda metin, sağda telefon ve saat. Altında her özellik bir satır alıyor; ekran görüntüsü ile metin sırayla yer değiştiriyor.
+- **Tipografi:** Inter 600, 64px / 1.2 başlık, üç kısa satır ("Log Workouts / **Get Stronger** / Stay Motivated"). Ortadaki satır renkli. Gövde metni 14px.
+- **Renk:** Beyaz ve `#F7F9FB` soğuk gri yüzeyler, metin `#191A1B`, başlıktaki kelime, bağlantılar ve ana buton için tek mavi `#267FE8`. Ürün görüntüsünde tamamlanan setler **yeşil dolu satırlar** olarak görünüyor.
+- **Boşluk:** Dar bir sütunun etrafında geniş kenar boşlukları. Butonlar 49px yüksekliğinde, 12px köşe yuvarlaklığında.
+- **Alınacak ders:** Set tablosunda tamamlanan set yalnızca tik işaretiyle değil, satırın tamamı doldurularak gösterilir. Eylemler için tek vurgu rengi, "tamam" için yeşil.
+
+### 2. Strong — az söyle
+
+<img src="design-refs/strong-desk.jpg" alt="Strong ana sayfası, masaüstü" width="640"> <img src="design-refs/strong-phone.jpg" alt="Strong ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Karartılmış fotoğraf üzerinde ortalanmış giriş, ardından her biri neredeyse bir ekran kaplayan uzun telefon-metin bölümleri. Tek bir tam genişlik **sarı bant** ("Strength in Numbers") ritmi bozuyor.
+- **Tipografi:** Yalnızca Inter. Başlıklar 600 ağırlıkta 56px / 1.2, iki kelimelik cümlelerle ("Think less. Lift more.", "Workout. Notebook. Reinvented.").
+- **Renk:** Arduvaz laciverti `#202A35` giriş, `#F3F3F3` ve beyaz bölümler, metin `#161616`. Sarı `#FCCB26` yalnızca istatistik bandında.
+- **Boşluk:** Çok fazla boşluk; ekran başına yaklaşık tek fikir. Sayfada hiçbir şey telefon görüntüsüyle yarışmıyor.
+- **Alınacak ders:** Kısa, kendinden emin etiketler. Doygun bir rengi tek bir amaç için kullan; burada amaç sayıları göstermek.
+
+### 3. Boostcamp — sporcunun sesi
+
+<img src="design-refs/boostcamp-desk.jpg" alt="Boostcamp ana sayfası, masaüstü" width="640"> <img src="design-refs/boostcamp-phone.jpg" alt="Boostcamp ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Düşük opaklıkta salon fotoğrafı olan tam genişlik koyu giriş, ortalanmış başlık. Telefonda butonun hemen altında istatistik satırı var (1,5M+ kullanıcı / 120M+ antrenman / 14.000+ program). Sonraki bölümler sıcak kırık beyaza geçiyor.
+- **Tipografi:** HM Archivo **900, dar (condensed), büyük harf**, 124px, satır yüksekliği 0.86, harf aralığı yaklaşık +1,5px. Etiketler Inter Tight 12px büyük harf, **+1,9px harf aralığı**.
+- **Renk:** Siyaha yakın `#0B0B0A`, hem metin hem açık yüzeyler için sıcak kırık beyaz `#F3F1EC`, ikincil metin için soluk vizon `#A8A49B`. Sarı `#FCC100` yalnızca başlıktaki tek kelimede ("ACTUALLY") ve ana butonda.
+- **Boşluk:** Çok büyük bölüm boşlukları (masaüstünde üstte yaklaşık 280–330px). Başlık satırları sıkı, geri kalan her şey ferah.
+- **Alınacak ders:** Dar ve kalın büyük harfler salon hissi verir. Yanına geniş aralıklı küçük büyük harf etiket stili eşlik etsin. Büyük sayı, altında küçük açıklama.
+
+### 4. Liftosaur — samimi yoğunluk
+
+<img src="design-refs/liftosaur-desk.jpg" alt="Liftosaur ana sayfası, masaüstü" width="640"> <img src="design-refs/liftosaur-phone.jpg" alt="Liftosaur ana sayfası, telefon" width="180">
+
+- **Yerleşim:** İkiye bölünmüş giriş, ardından her biri tek bir özelliği taşıyan **renk tonlu yuvarlak paneller** (lavanta `#EFEAFF`, krem `#FFF8EC`). Sayfa uzun ama göz gezdirmesi kolay.
+- **Tipografi:** Poppins 700, 48px / 1.2. Başlıktaki iki kelime farklı renkte ("**planner**" mor, "**tracker**" kırmızı). Gövde 18px / 1.55.
+- **Renk:** Beyaz üzerinde mor `#8356F6` ana renk ve camgöbeği `#28839F` bağlantılar. Paneller aynı renklerin pastel tonları.
+- **Boşluk:** Paneller 24–32px iç boşluklu ve büyük köşe yuvarlaklıklı. Çok içerik sığıyor ama sıkışık görünmüyor.
+- **Alınacak ders:** Renk tonlu paneller yoğun araç içeriğini iyi gruplar; Araçlar sekmemize uyar. Başlıkta en fazla iki renkli kelime; fazlası gürültü olur.
+
+### 5. MacroFactor — süs yerine veri
+
+<img src="design-refs/macrofactor-desk.jpg" alt="MacroFactor ana sayfası, masaüstü" width="640"> <img src="design-refs/macrofactor-phone.jpg" alt="MacroFactor ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Kısa ortalanmış başlıklı siyah giriş, ardından perspektifte üç telefon. Telefonlarda yaşam tarzı fotoğrafı değil, **grafik ve sayılar** var.
+- **Tipografi:** "Macro Sans", 700 ağırlıkta geniş (extended) bir yazı tipi, büyük harf, 52px, satır yüksekliği 1'in altında ("EAT SMARTER"). Gövde DM Sans 16 / 24, `#4C4C4C`.
+- **Renk:** Kesinlikle siyah `#000`, beyaz ve `#F9F9F9`; hiç marka vurgu rengi yok. Sayfadaki tek renk uygulama ekranlarındaki grafik çizgilerinden geliyor.
+- **Boşluk:** Bölümler 64px dikey boşluklu. Hap şeklindeki "DOWNLOAD" butonu küçük ve çerçeveli.
+- **Alınacak ders:** Tek renkli bir çerçeve, kullanıcının kendi verisinin renk olmasına izin verir. Grafikler koyu ve sakin bir çevreyi hak eder.
+
+### 6. Runna — setteki en iyi koyu tema
+
+<img src="design-refs/runna-desk.jpg" alt="Runna ana sayfası, masaüstü" width="640"> <img src="design-refs/runna-phone.jpg" alt="Runna ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Silik topografik çizgiler üzerinde ortalanmış koyu giriş, beş telefonluk bir sıra, ardından beyaz bölümlere **çapraz bir kesimle** geçiş. Sonra camgöbeği yorum kartları, "Nasıl çalışır" ikon satırı ve SSS listesi geliyor.
+- **Tipografi:** Manrope 700, **96px / 0.95, harf aralığı −4,8px (−%5)**. Gövde Inter 24 / 1.3, %60 opaklıkta beyaz. Setteki en sıkı ve en kendinden emin başlık.
+- **Renk:** Kömür grisi `#161616`, başlık kelimeleri ve butonlar için mercan `#F07561`, ikincil camgöbeği `#72BAAF`, soluk metin için gri `#70767C`.
+- **Boşluk:** Butonlar derli toplu (48px yükseklik, 4px köşe), ortalı ve altında tek satır güven veren bir not var ("First week free. Cancel anytime.").
+- **Alınacak ders:** Koyu zemin sıcak bir vurgu rengi ister. Büyük başlıklarda negatif harf aralığı. Ana butonun hemen altına sakin bir güvence satırı koy.
+
+### 7. Strava — tek renk, tam tutarlılık
+
+<img src="design-refs/strava-desk.jpg" alt="Strava ana sayfası, masaüstü" width="640"> <img src="design-refs/strava-phone.jpg" alt="Strava ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Masaüstünde ortada kayıt kartı, iki yanında aksiyon fotoğrafları. Telefonda tam genişlik fotoğraf ve ortalanmış hap buton.
+- **Tipografi:** Strava'nın kendi Boathouse yazı tipi; ölçülü boyutlar (başlık 24px civarı) ve hafif pozitif harf aralıklı 14px arayüz metni.
+- **Renk:** Beyaz ve `#F9F8F5` sıcak gri, metin `#43423F`, logo, ana buton ve bağlantılar için tek turuncu `#FC5200`. İkincil butonlar ince çerçeveli, beyaza yakın.
+- **Boşluk:** Derli toplu, işlevsel formlar. Butonlar 43px yüksekliğinde, 4px köşeli ve kart içinde tam genişlikte.
+- **Alınacak ders:** Bir marka disiplinle uygulanan tek bir renkle yaşayabilir. Arayüzün güçlü görünmesi için büyük yazıya gerek yok.
+
+### 8. Tonal — premium tipografi, tek vurgu bandı
+
+<img src="design-refs/tonal-desk.jpg" alt="Tonal ana sayfası, masaüstü" width="640"> <img src="design-refs/tonal-phone.jpg" alt="Tonal ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Sola hizalı metinli tam genişlik fotoğraf/video giriş. Hemen altında en önemli mesajı ve iki metin bağlantısını taşıyan tam genişlik **nane yeşili bant**.
+- **Tipografi:** GT Extended 500, **72px / 1.0, harf aralığı −%4**; gövde GT America 18px / 1.4 (o da hafif negatif aralıklı). Butonlar sonunda ok olan küçük büyük harf etiketler.
+- **Renk:** Sıcak beyaz `#FCF8F5`, siyah metin, krem `#F8F0E6` ana buton, rozetler ve bant için nane yeşili `#80FFBA`, daha koyu yeşil `#31CC93`.
+- **Boşluk:** Butonlar 52px yüksekliğinde, 10px köşeli, 8 × 24px iç boşluklu. Sayfa kenar boşlukları geniş, sola hizalama katı.
+- **Alınacak ders:** Büyük boyutta geniş bir yazı tipi premium okunur. Birden fazla değil, tek bir parlak bant kullan.
+
+### 9. Future — sayfayı fotoğraf taşıyor
+
+<img src="design-refs/future-desk.jpg" alt="Future ana sayfası, masaüstü" width="640"> <img src="design-refs/future-phone.jpg" alt="Future ana sayfası, telefon" width="180">
+
+- **Yerleşim:** Sol altta metin bloğu olan tam genişlik portre fotoğraf. Telefonda metin ortalanıyor, uygulama ekranı altta.
+- **Tipografi:** "seasonMix", **ince** (400 ağırlık) bir başlık yazı tipi, 84px / 1.0, harf aralığı −%1; gövde seasonSans 16px, 550 ağırlık. Buradaki tek fısıldayan, bağırmayan site.
+- **Renk:** Siyah, beyaz, `#F0F0F0` ve gri `#B6B7B8`. Tüm renk fotoğraftan geliyor.
+- **Boşluk:** Yumuşak gölgeli tek beyaz hap buton. Fiyat ve koşullar hemen altında küçük yazıyla.
+- **Alınacak ders:** Ölçülülük işe yarar: ince başlık, tek buton ve eylemin hemen yanında gerçekler (fiyat).
+
+### 10. Ladder — siyah ve tek neon
+
+<img src="design-refs/ladder-desk.jpg" alt="Ladder ana sayfası, masaüstü" width="640"> <img src="design-refs/ladder-phone.jpg" alt="Ladder ana sayfası, telefon" width="180">
+
+> Ladder'ın giriş fotoğrafı bu ortamın izin vermediği bir görsel sunucusundan yükleniyor; bu yüzden
+> ekran görüntüsünde fotoğrafın yerinde siyah bir alan var. Yazı tipi, renk ve yerleşim doğru.
+
+- **Yerleşim:** Üstte kampanya şeridi, ortada kalın başlık ve tek hap buton olan siyah sayfa.
+- **Tipografi:** EK Modena Extended Heavy, büyük harf, 50 / 60, **+1,5px harf aralığı**. Gövde SF Pro Display 18px / 1.4.
+- **Renk:** Yalnızca `#0E0E0E` ve `#FAFAFA`, artı buton ve yardımcı küçük metin için neon sarı-yeşil `#E6FF00`.
+- **Boşluk:** Buton geniş bir hap (yaklaşık 190 × 45px). Yardımcı metin altında tek satır.
+- **Alınacak ders:** Siyah zeminde tek bir parlak vurgu rengi, ana eylemi gözden kaçırılamaz yapmaya yeter.
 
 ---
 
-## Part 2 — Rules for every Demir Defteri page
+### On sitenin ortak noktaları
 
-These rules match the tokens already defined at the top of [`styles.css`](styles.css). When this file and the CSS disagree, fix whichever one is wrong. Don't let them drift apart silently.
+1. **Eylem için kullanılan tek vurgu rengi.** Her sitede tek bir doygun "bunu yap" rengi var: Hevy mavisi, Strava turuncusu, Runna mercanı, Ladder neonu, Boostcamp sarısı. İkinci bir renk varsa başka bir işi vardır (Hevy yeşili = tamam, Tonal nanesi = duyuru).
+2. **Başlıklar büyük ve sıkı, gövde sakin.** 48–124px başlık boyutları, 0,86–1,2 satır yüksekliği, çoğu zaman negatif harf aralığı (Runna −%5, Tonal −%4). Gövde sıradan 14–18px bir sans-serif.
+3. **Sporcu markaları dar ya da geniş büyük harf kullanıyor.** Boostcamp, Ladder ve MacroFactor kalın büyük harf yazı tipleri kullanıyor. Daha geniş kitleye seslenen takip uygulamaları (Hevy, Strong, Liftosaur) samimi geometrik bir sans-serif ve normal cümle düzeni kullanıyor.
+4. **Sayılar anlatılmıyor, gösteriliyor.** Görsel olarak istatistik satırları (Boostcamp, Strong), set tabloları (Hevy, Liftosaur) ve grafikler (MacroFactor) kullanılıyor; satışı ürünün kendisi yapıyor.
+5. **Nötrler saf gri değil, renk tonlu.** Sıcak: Boostcamp `#F3F1EC`, Strava `#F9F8F5`, Tonal `#FCF8F5`. Soğuk: Hevy `#F7F9FB`, Strong `#202A35`.
+6. **Dokunma alanları 42–52px, köşeler ölçülü** (Strava/Runna/Boostcamp 4px, Tonal/Hevy 10–12px ya da Ladder/Future/Strava mobilde tam hap).
+7. **Telefonda ekran başına tek fikir.** Telefon yerleşimleri tek sütuna iner ve aynı anda tek bir ana buton görünür kalır.
 
-### Identity in one sentence
+---
 
-**A lifter's notebook: Boostcamp's condensed capitals for headings, Hevy's set table for the work, a single plate-blue accent, and the user's own numbers as the main visual.**
+## 2. Bölüm — Demir Defteri'nin her sayfası için kurallar
 
-### Layout
+Bu kurallar [`styles.css`](styles.css) dosyasının başında tanımlı belirteçlerle (token) birebir uyumludur. Bu dosya ile CSS çelişirse yanlış olanı düzelt; ikisinin sessizce ayrışmasına izin verme.
 
-- **Phone first.** One column, max width `35rem` (560px), with a side gutter of `max(16px, safe-area)`. Larger screens get the same column centered, not a wider grid.
-- **One job per screen.** Each tab answers one question (start, log, look back, see progress, configure). The primary action is always visible: start a workout, complete a set, finish.
-- **Fixed chrome is minimal:** a sticky top bar, fixed bottom tabs, and the rest-timer bar during a workout. Nothing else floats.
-- **Group with surfaces, not lines everywhere.** Use a white card (`--surface` with a 1px `--line` border and a `--r` radius) for an exercise or a tool panel. Inside a card, separate rows with hairlines. Never put a card inside a card.
-- **Summary before detail.** Stats come first, then the chart, then the table, which sits inside a `<details>`.
+### Tek cümlede kimlik
 
-### Typography
+**Bir sporcu defteri: başlıklarda Boostcamp'in dar büyük harfleri, iş için Hevy'nin set tablosu, tek bir plaka mavisi vurgu rengi ve ana görsel olarak kullanıcının kendi sayıları.**
 
-| Role | Face | Size / line-height | Weight | Case & tracking | Source |
-|------|------|--------------------|--------|-----------------|--------|
-| Screen title (`.bar-h`) | Barlow Condensed | 26px / 1.0 | 700 | UPPERCASE, +0.02em | Boostcamp, Ladder |
-| Display (`.h-display`) | Barlow Condensed | 38px / 1.02 | 700 | UPPERCASE, +0.01em | Boostcamp |
-| Section label (`.sec`, `.eyebrow`) | Barlow Condensed / Barlow | 17px / 12px | 600 | UPPERCASE, +0.07–0.08em | Boostcamp labels |
-| Exercise name | Barlow Condensed | 22px / 1.1 | 600 | Sentence case | — |
-| Data in inputs & stats | Barlow Condensed | 24–36px / 1.0 | 600–700 | `tabular-nums` in columns only | Hevy, MacroFactor |
-| Body | Barlow | 16px / 1.4 | 400 | Sentence case | Strava, Hevy |
-| Secondary / meta | Barlow | 13–14px | 400 | `--ink-3` color | — |
+### Yerleşim
 
-- **At most two families** (Barlow and Barlow Condensed). Don't add a third.
-- **Capitals are for headings and labels only.** Never set a sentence or a button in all caps. Turkish capitals must use `lang="tr"` so that i becomes İ.
-- **Numbers are the loudest text on a screen.** A logged weight is bigger than the exercise name's metadata.
-- **No light weights** (Future's look doesn't fit a gym): the minimum is 400 for body and 600 for display.
+- **Önce telefon.** Tek sütun, en fazla `35rem` (560px) genişlik, yan boşluk `max(16px, safe-area)`. Büyük ekranlar daha geniş bir ızgara değil, ortalanmış aynı sütunu alır.
+- **Ekran başına tek iş.** Her sekme tek bir soruyu yanıtlar (başla, kaydet, geçmişe bak, ilerlemeyi gör, ayarla). Ana eylem her zaman görünür: antrenman başlat, seti tamamla, bitir.
+- **Sabit öğeler en az düzeyde:** yapışkan üst çubuk, sabit alt sekmeler ve antrenman sırasında dinlenme sayacı çubuğu. Başka hiçbir şey yüzmez.
+- **Her yere çizgi değil, yüzeylerle grupla.** Bir egzersiz ya da araç paneli için beyaz kart (`--surface`, 1px `--line` çerçeve, `--r` köşe) kullan. Kartın içinde satırları ince çizgilerle ayır. Kart içine asla kart koyma.
+- **Önce özet, sonra ayrıntı.** Önce istatistikler, sonra grafik, sonra bir `<details>` içinde tablo.
 
-### Color
+### Tipografi
 
-| Token | Light | Dark | Job (and only this job) |
-|-------|-------|------|--------------------------|
-| `--accent` | `#1B5BD0` | `#5C9DFF` | Primary action, current tab, chart marks. **Our single accent**, like Strava's orange. |
-| `--good` | `#16824A` | `#3CCB7F` | A completed set, progress. Hevy's green rows. Never used for buttons that only navigate. |
-| `--bad` | `#C4332A` | `#FF7468` | Destructive actions and errors only. |
-| `--bg` / `--surface` / `--surface-2` | cool greys / white | `#0F1216` / `#181C22` / `#212730` | Page, card, input wells. Tinted slightly blue, never pure grey. |
-| `--ink` / `--ink-2` / `--ink-3` | `#14181D` / `#47515C` / `#5E6975` | `#EEF1F4` / `#B7C0CA` / `#8E99A5` | Primary, secondary, muted text. |
-| `--plate-*` | 25 red, 20 blue, 15 yellow, 10 green, 5 white | same | **Only** for drawing weight plates (the plate calculator, the week-strip plates). Never for UI states. |
+| Rol | Yazı tipi | Boyut / satır yüksekliği | Ağırlık | Harf düzeni ve aralık | Kaynak |
+|-----|-----------|--------------------------|---------|----------------------|--------|
+| Ekran başlığı (`.bar-h`) | Barlow Condensed | 26px / 1.0 | 700 | BÜYÜK HARF, +0.02em | Boostcamp, Ladder |
+| Büyük başlık (`.h-display`) | Barlow Condensed | 38px / 1.02 | 700 | BÜYÜK HARF, +0.01em | Boostcamp |
+| Bölüm etiketi (`.sec`, `.eyebrow`) | Barlow Condensed / Barlow | 17px / 12px | 600 | BÜYÜK HARF, +0.07–0.08em | Boostcamp etiketleri |
+| Egzersiz adı | Barlow Condensed | 22px / 1.1 | 600 | Normal cümle düzeni | — |
+| Giriş alanı ve istatistiklerdeki veri | Barlow Condensed | 24–36px / 1.0 | 600–700 | Yalnızca sütunlarda `tabular-nums` | Hevy, MacroFactor |
+| Gövde | Barlow | 16px / 1.4 | 400 | Normal cümle düzeni | Strava, Hevy |
+| İkincil / meta | Barlow | 13–14px | 400 | `--ink-3` rengi | — |
 
-- **One accent per screen.** If two things on a screen are accent-blue, one of them should be a ghost button.
-- **No gradients, glows or colored shadows.** Shadows appear only on the sheet and the toast.
-- **Dark theme is designed, not inverted.** Dark surfaces step up in lightness (`bg` < `surface` < `surface-2`), the way Runna's dark UI does. Every color stays a token defined in both themes.
-- **Contrast:** body text ≥ 4.5:1 and large numbers ≥ 3:1 in both themes. Check any new token before using it.
+- **En fazla iki yazı ailesi** (Barlow ve Barlow Condensed). Üçüncüsünü ekleme.
+- **Büyük harf yalnızca başlık ve etiketler için.** Bir cümleyi ya da butonu asla tamamen büyük harfle yazma. Türkçe büyük harflerde i harfinin İ olması için `lang="tr"` şart.
+- **Ekrandaki en gür metin sayılardır.** Kaydedilen kilo, egzersizin meta bilgisinden daha büyük yazılır.
+- **İnce ağırlık yok** (Future'ın havası salona uymaz): gövde en az 400, başlıklar en az 600.
 
-### Spacing
+### Renk
 
-Use one scale and nothing in between: **4 · 8 · 12 · 16 · 24 · 32 · 48 px** (`0.25 · 0.5 · 0.75 · 1 · 1.5 · 2 · 3 rem`).
+| Belirteç | Açık tema | Koyu tema | Görevi (yalnızca bu) |
+|----------|-----------|-----------|----------------------|
+| `--accent` | `#1B5BD0` | `#5C9DFF` | Ana eylem, seçili sekme, grafik işaretleri. Strava'nın turuncusu gibi **tek vurgu rengimiz**. |
+| `--good` | `#16824A` | `#3CCB7F` | Tamamlanan set, ilerleme. Hevy'nin yeşil satırları. Yalnızca gezinen butonlarda asla kullanılmaz. |
+| `--bad` | `#C4332A` | `#FF7468` | Yalnızca silme gibi geri dönüşsüz eylemler ve hatalar. |
+| `--bg` / `--surface` / `--surface-2` | soğuk griler / beyaz | `#0F1216` / `#181C22` / `#212730` | Sayfa, kart, giriş alanı zemini. Hafif mavi tonlu, asla saf gri değil. |
+| `--ink` / `--ink-2` / `--ink-3` | `#14181D` / `#47515C` / `#5E6975` | `#EEF1F4` / `#B7C0CA` / `#8E99A5` | Ana, ikincil ve soluk metin. |
+| `--plate-*` | 25 kırmızı, 20 mavi, 15 sarı, 10 yeşil, 5 beyaz | aynı | **Yalnızca** ağırlık plakası çizmek için (plaka hesaplayıcı, haftalık şeritteki plakalar). Arayüz durumları için asla. |
 
-| Where | Value |
-|-------|-------|
-| Gap between page sections (`#view`) | 24px |
-| Gap inside a section / card stack | 12px |
-| Card inner padding | 12–14px block, 14px inline |
-| Set-row gap / input gap | 8px |
-| Side gutter | ≥ 16px (+ safe area) |
-| Bottom padding of a scrolling view | tab bar + rest bar + 16px, so nothing hides under fixed chrome |
+- **Ekran başına tek vurgu rengi.** Bir ekranda iki şey vurgu mavisiyse, biri çerçeveli (ghost) buton olmalı.
+- **Renk geçişi (gradient), parlama ya da renkli gölge yok.** Gölge yalnızca alt sayfada (sheet) ve bildirimde (toast) var.
+- **Koyu tema ters çevrilerek değil, tasarlanarak yapılır.** Koyu yüzeyler açıklıkta adım adım yükselir (`bg` < `surface` < `surface-2`), tıpkı Runna'nın koyu arayüzü gibi. Her renk iki temada da tanımlı bir belirteç olarak kalır.
+- **Kontrast:** her iki temada gövde metni ≥ 4,5:1, büyük sayılar ≥ 3:1. Yeni bir belirteci kullanmadan önce kontrol et.
 
-- **Spacing comes from layout `gap`**, not margins on children.
-- **Tap targets are ≥ 44px**, and logging controls (set inputs and the check button) are **48px**. This is in line with the 42–52px range of the reference sites; gym hands are sweaty and in a hurry.
-- **Radii:** 14px on cards, 10px on buttons and inputs, 18px on the sheet's top corners, 8px on small inline items (set chips, tooltips), and a full pill only for chips and the toast. No other values.
+### Boşluk
 
-### Components (the patterns every new page reuses)
+Tek bir ölçek kullan, aradaki değerleri kullanma: **4 · 8 · 12 · 16 · 24 · 32 · 48 px** (`0.25 · 0.5 · 0.75 · 1 · 1.5 · 2 · 3 rem`).
 
-- **Primary button:** `--accent` fill, 48px tall, 10px radius, sentence-case label. **At most one per screen.**
-- **Ghost button:** surface fill with a 1px `--line` border, for every other action.
-- **Set row:** number · weight · reps · check (48px). A done row fills its inputs with `--good-soft` and the check turns solid `--good`. This is Hevy's pattern and it stays our signature.
-- **Stat row:** three figures with labels underneath, separated by hairlines (Boostcamp and Strong's stats bands). Big number in display type, label in 13px `--ink-3`.
-- **Section label:** uppercase condensed, tracked out, `--ink-2`, with an optional right-aligned count.
-- **Sheet:** a bottom sheet for every detail, editor or confirmation. Never a centered modal.
-- **Destructive confirmation:** a second tap on the same button, whose label changes to say what will happen. No browser dialogs.
-- **Empty state:** a dashed outline box with a condensed heading, one sentence, and the one action that fills it.
-- **Charts:** a 1px solid hairline grid, 2px lines, ≤ 24px bars with a 4px rounded top, accent marks only, text in ink tokens, a tooltip on hover or focus, and a table view in `<details>`.
+| Nerede | Değer |
+|--------|-------|
+| Sayfa bölümleri arası (`#view`) | 24px |
+| Bir bölüm / kart yığını içinde | 12px |
+| Kart iç boşluğu | dikeyde 12–14px, yatayda 14px |
+| Set satırı aralığı / giriş alanları arası | 8px |
+| Yan boşluk | ≥ 16px (+ güvenli alan) |
+| Kayan bir görünümün alt boşluğu | sekme çubuğu + dinlenme çubuğu + 16px, böylece hiçbir şey sabit öğelerin altında kalmaz |
 
-### Copy
+- **Boşluk, alt öğelerdeki kenar boşluklarından (margin) değil, yerleşimin `gap` değerinden gelir.**
+- **Dokunma alanları ≥ 44px**, kayıt kontrolleri (set giriş alanları ve tik butonu) **48px**. Bu, referans sitelerdeki 42–52px aralığına uyar; salonda eller terli ve acelecidir.
+- **Köşe yuvarlaklıkları:** kartlarda 14px, buton ve giriş alanlarında 10px, alt sayfanın üst köşelerinde 18px, küçük satır içi öğelerde (set çipleri, ipuçları) 8px; tam hap yalnızca çipler ve bildirim için. Başka değer yok.
 
-- **Turkish, short and active**, in the spirit of Strong: "Başlat", "Kaydet ve bitir", "Set ekle". Labels name what the lifter recognizes (kg, tekrar, set), not internal terms.
-- **Put a reassurance line under the main action** where it removes doubt, as Runna and Future do ("Tamamlanmamış 3 set kaydedilmeyecek.").
-- **Terms of art need a plain explanation the first time they appear** (for example 1TM → "tek tekrar maksimum").
+### Bileşenler (her yeni sayfanın yeniden kullandığı kalıplar)
 
-### Don'ts
+- **Ana buton:** `--accent` dolgu, 48px yükseklik, 10px köşe, normal cümle düzeninde etiket. **Ekran başına en fazla bir tane.**
+- **Çerçeveli (ghost) buton:** yüzey dolgu, 1px `--line` çerçeve; diğer tüm eylemler için.
+- **Set satırı:** numara · kilo · tekrar · tik (48px). Tamamlanan satırın giriş alanları `--good-soft` ile dolar ve tik düz `--good` olur. Bu Hevy'nin kalıbı ve bizim imzamız olarak kalır.
+- **İstatistik satırı:** ince çizgilerle ayrılmış, altında etiketi olan üç değer (Boostcamp ve Strong'un istatistik bantları). Büyük sayı başlık yazı tipinde, etiket 13px `--ink-3`.
+- **Bölüm etiketi:** dar büyük harf, geniş harf aralıklı, `--ink-2`, isteğe bağlı sağa hizalı bir sayı ile.
+- **Alt sayfa (sheet):** her ayrıntı, düzenleyici ya da onay için alttan açılan sayfa. Asla ortalanmış pencere (modal) değil.
+- **Geri dönüşsüz eylem onayı:** aynı butona ikinci dokunuş; buton etiketi ne olacağını söyleyecek şekilde değişir. Tarayıcı diyalogları yok.
+- **Boş durum:** kesikli çerçeveli kutu, dar yazı tipinde başlık, tek cümle ve onu dolduracak tek eylem.
+- **Grafikler:** 1px düz ince ızgara, 2px çizgiler, üstü 4px yuvarlak ≤ 24px sütunlar, yalnızca vurgu renginde işaretler, metin renkleri belirteçlerden, üzerine gelince ya da odaklanınca ipucu ve `<details>` içinde tablo görünümü.
 
-- Don't add a second accent hue, a gradient hero, or emoji section icons.
-- Don't use plate colors for status, or status colors for decoration.
-- Don't show a number without its unit (kg, tekrar, sn, dk).
-- Don't let text truncate inside a set row or a stat; wrap it or shrink the label instead.
-- Don't add a page that needs a desktop to make sense.
+### Metin
 
-### Checklist for every new or changed page
+- **Türkçe, kısa ve etken**, Strong'un ruhuyla: "Başlat", "Kaydet ve bitir", "Set ekle". Etiketler sistemin iç terimleriyle değil, sporcunun tanıdığı şeylerle (kg, tekrar, set) adlandırılır.
+- **Şüpheyi gideriyorsa ana eylemin altına bir güvence satırı koy**, Runna ve Future'ın yaptığı gibi ("Tamamlanmamış 3 set kaydedilmeyecek.").
+- **Teknik terimler ilk geçtikleri yerde sade bir açıklama ister** (örneğin 1TM → "tek tekrar maksimum").
 
-- [ ] Works at 390px wide with no horizontal scroll; nothing hides under the tab bar or the rest bar.
-- [ ] Exactly one primary (accent) action on the screen.
-- [ ] Type uses only the roles in the table above; numbers use display type.
-- [ ] Every color is a token, and the screen was checked in **both** light and dark themes.
-- [ ] Spacing values come from the scale; tap targets are ≥ 44px (48px for logging).
-- [ ] An empty state exists and points to the action that fills it.
-- [ ] Destructive actions use the second-tap confirmation.
+### Yapılmayacaklar
+
+- İkinci bir vurgu rengi, renk geçişli giriş bölümü ya da emoji bölüm ikonları ekleme.
+- Plaka renklerini durum göstermek için, durum renklerini süs için kullanma.
+- Birimi olmayan sayı gösterme (kg, tekrar, sn, dk).
+- Set satırında ya da istatistikte metnin kesilmesine izin verme; satır kaydır ya da etiketi küçült.
+- Anlaşılması için masaüstü gereken bir sayfa ekleme.
+
+### Her yeni ya da değişen sayfa için kontrol listesi
+
+- [ ] 390px genişlikte yatay kaydırma olmadan çalışıyor; hiçbir şey sekme çubuğunun ya da dinlenme çubuğunun altında kalmıyor.
+- [ ] Ekranda tam olarak bir ana (vurgu renkli) eylem var.
+- [ ] Yazılar yalnızca yukarıdaki tablodaki rolleri kullanıyor; sayılar başlık yazı tipinde.
+- [ ] Her renk bir belirteç ve ekran **hem açık hem koyu** temada kontrol edildi.
+- [ ] Boşluk değerleri ölçekten geliyor; dokunma alanları ≥ 44px (kayıt için 48px).
+- [ ] Bir boş durum var ve onu dolduracak eyleme yönlendiriyor.
+- [ ] Geri dönüşsüz eylemler ikinci dokunuş onayını kullanıyor.
