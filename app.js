@@ -483,6 +483,7 @@
       return `<li class="day${on.has(t) ? ' on' : ''}${t === today ? ' today' : ''}"><span class="day-n">${n}</span><span class="plate" aria-hidden="true"></span><span class="vh">${on.has(t) ? 'antrenman yapıldı' : 'antrenman yok'}${t === today ? ', bugün' : ''}</span></li>`;
     }).join('');
     const streak = weekStreak();
+    const weekVol = week.reduce((a, w) => a + wStats(w).vol, 0);
     const progs = S.meta.programs;
     const next = S.workouts.length && progs.length > 1 ? progs.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id))[0].id : null;
     const rows = progs.map(p => {
@@ -496,11 +497,15 @@
       body: `<section>
   <h2 class="h-display">Bugün ne çalışıyoruz?</h2>
   <ol class="week" aria-label="Bu haftanın günleri">${days}</ol>
-  <p class="note">Bu hafta <strong>${week.length}</strong> antrenman${streak > 1 ? ` · ${streak} haftadır aralıksız` : ''}</p>
+  <dl class="stats home-stats">
+    <div><dt>Bu hafta antrenman</dt><dd>${week.length}</dd></div>
+    <div><dt>Aralıksız seri</dt><dd>${streak} <small>hafta</small></dd></div>
+    <div><dt>Bu hafta hacim</dt><dd>${weekVol ? fmtVol(weekVol) : '–'}</dd></div>
+  </dl>
 </section>
 <section>
   <h2 class="sec">Programların</h2>
-  ${progs.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">Henüz programın yok. <a href="#programlar">Programlar</a> sekmesinden kendi programını oluşturabilirsin.</p>`}
+  ${progs.length ? `<ul class="list">${rows}</ul>` : `<div class="empty"><strong>Program yok</strong>Sık yaptığın antrenmanı bir kez kur, her seferinde tek dokunuşla başlat.<br><a class="btn primary" href="#programlar">Program oluştur</a></div>`}
   <button class="btn ghost wide" data-act="start-empty">Boş antrenman başlat</button>
 </section>
 ${last ? `<section><h2 class="sec">Son antrenman</h2><ul class="list"><li><button class="row" data-act="open-w" data-id="${esc(last.id)}"><span class="row-main"><strong>${esc(last.name)}</strong><span class="sub">${ago(last.start)} · ${wLine(last)}</span></span><span class="chev" aria-hidden="true">›</span></button></li></ul></section>` : ''}`,
@@ -949,7 +954,7 @@ ${w.entries.map(en => { const ex = exById(en.exId); return `<div class="stack"><
       recs = `<dt>${M.label}</dt><dd>${fmt(top.v)} ${M.unit} <span class="sub">${dShort.format(top.t)}</span></dd>`;
     }
     const rows = hist.slice().reverse().map(h => `<tr><td>${dShort.format(h.t)}</td><td>${esc(h.sets.map(s => setShort(ex, s)).join(' · '))}</td><td>${fmt(M.of(h.sets))}</td></tr>`).join('');
-    return `<p class="sub">${M.label} (${M.unit}), seans başına${ex.t === 'wr' ? ' — Epley formülü: kilo × (1 + tekrar ÷ 30)' : ''}</p>
+    return `<p class="sub">${ex.t === 'wr' ? 'Tahmini 1TM: tek tekrarda kaldırabileceğin en ağır kilo, seans başına (Epley: kilo × (1 + tekrar ÷ 30))' : M.label + ' (' + M.unit + '), seans başına'}</p>
 <div class="chart" id="ch-ex" tabindex="0" role="img" aria-label="${esc(ex.name)}: ${pts.length} seans, son değer ${fmt(pts[pts.length - 1].v)} ${M.unit}. Ok tuşlarıyla seanslar arasında gez."></div>
 <dl class="recs">${recs}</dl>
 <details><summary>Seansları tablo olarak gör</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>Tarih</th><th>Setler</th><th>${M.label}</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
@@ -1007,7 +1012,7 @@ ${ui.progEx ? `<section class="panel">
       body: `<section>
   ${ps.length ? `<ul class="list">${ps.map(p => `<li class="row"><div class="row-main"><strong>${esc(p.name)}</strong><span class="sub">${p.items.length ? esc(p.items.map(it => exById(it.exId).name).join(', ')) : 'Henüz egzersiz eklenmedi'}</span></div>
     <button class="btn ghost sm" data-act="pg-edit" data-id="${esc(p.id)}" aria-label="${esc(p.name)} programını düzenle">Düzenle</button></li>`).join('')}</ul>`
-        : '<p class="empty"><strong>Program yok</strong>Sık yaptığın antrenmanı bir kez kur; her seferinde tek dokunuşla başlat.</p>'}
+        : '<div class="empty"><strong>Program yok</strong>Sık yaptığın antrenmanı bir kez kur, her seferinde tek dokunuşla başlat.</div>'}
   <button class="btn primary wide" data-act="pg-new">+ Yeni program</button>
 </section>
 <p class="sub">Programı başlatmak için Antrenman sekmesine git. Hareketleri ve set sayılarını antrenman sırasında da değiştirebilirsin; program şablonu aynı kalır.</p>`,
@@ -1082,7 +1087,8 @@ ${r > 12 ? '<p class="sub">12 tekrarın üstünde tahmin güvenilirliği düşer
   <div class="stack" id="pl-out">${plateOut()}</div>
 </section>
 <section class="panel">
-  <h2 class="sec">1TM hesaplayıcı</h2>
+  <h2 class="sec">Maksimum kilo (1TM)</h2>
+  <p class="sub">1TM, tek tekrarda kaldırabileceğin en ağır kilodur. Yaptığın bir seti yaz, tahmini 1TM'ini ve çalışma kilolarını göstereyim.</p>
   <div class="pair"><div><label class="lbl" for="rm-kg">Kilo (kg)</label><input id="rm-kg" class="field num" type="text" inputmode="decimal" data-in="rm" data-k="rmKg" value="${esc(ui.rmKg)}" autocomplete="off"></div>
   <div><label class="lbl" for="rm-reps">Tekrar</label><input id="rm-reps" class="field num" type="text" inputmode="numeric" data-in="rm" data-k="rmReps" value="${esc(ui.rmReps)}" autocomplete="off"></div></div>
   <div class="stack" id="rm-out">${rmOut()}</div>

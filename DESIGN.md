@@ -215,8 +215,9 @@ Tek bir ölçek kullan, aradaki değerleri kullanma: **4 · 8 · 12 · 16 · 24 
 
 - **Ana buton:** `--accent` dolgu, 48px yükseklik, 10px köşe, normal cümle düzeninde etiket. **Ekran başına en fazla bir tane.**
 - **Çerçeveli (ghost) buton:** yüzey dolgu, 1px `--line` çerçeve; diğer tüm eylemler için.
-- **Set satırı:** numara · kilo · tekrar · tik (48px). Tamamlanan satırın giriş alanları `--good-soft` ile dolar ve tik düz `--good` olur. Bu Hevy'nin kalıbı ve bizim imzamız olarak kalır.
-- **İstatistik satırı:** ince çizgilerle ayrılmış, altında etiketi olan üç değer (Boostcamp ve Strong'un istatistik bantları). Büyük sayı başlık yazı tipinde, etiket 13px `--ink-3`.
+- **Set satırı:** numara · kilo · tekrar · tik (48px). Tamamlanan setin **bütün satırı** `--good-soft` ile dolar, giriş alanlarının çerçevesi kaybolur ve tik düz `--good` olur. Bu Hevy'nin kalıbı ve bizim imzamız olarak kalır.
+- **İstatistik satırı:** ince çizgilerle ayrılmış, altında etiketi olan üç değer (Boostcamp ve Strong'un istatistik bantları). Büyük sayı başlık yazı tipinde, etiket 13px `--ink-3`. Ana sayfada haftanın özeti (antrenman sayısı, aralıksız seri, hacim) bu kalıpla gösterilir.
+- **Durum etiketi** (ör. "Sıradaki"): nötr `--surface-2` zemin, `--ink-2` metin. Vurgu rengi butona ayrılmıştır.
 - **Bölüm etiketi:** dar büyük harf, geniş harf aralıklı, `--ink-2`, isteğe bağlı sağa hizalı bir sayı ile.
 - **Alt sayfa (sheet):** her ayrıntı, düzenleyici ya da onay için alttan açılan sayfa. Asla ortalanmış pencere (modal) değil.
 - **Geri dönüşsüz eylem onayı:** aynı butona ikinci dokunuş; buton etiketi ne olacağını söyleyecek şekilde değişir. Tarayıcı diyalogları yok.
