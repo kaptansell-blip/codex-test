@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { categoryOf } from '@/lib/garments';
+import { cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
+import type { RealModelId } from '@/lib/real-model';
+import { cacheKey, realTryOn } from '@/lib/real-tryon';
 import type { DayForecast, Item, Profile, WearRecord, Weather } from '@/lib/types';
 import { fetchWeather, SAMPLE_WEATHER, sampleForecast } from '@/lib/weather';
 
@@ -42,7 +45,15 @@ type Store = Persisted & {
   tryOn: string[];
   toggleTryOn: (id: string) => void;
   clearTryOn: () => void;
+  /** Arka planda giydirilen kombinler: anahtar → 'running' ya da hata mesajı */
+  renders: Record<string, RenderState>;
+  /** Yeni bir giydirme bitince artar; ekranlar kayıttan yeniden okur */
+  renderVersion: number;
+  /** Kombini arka planda giydirmeye başlar (kuyruk: sırayla) */
+  renderTryOn: (modelId: RealModelId, pieces: Item[]) => void;
 };
+
+export type RenderState = 'queued' | 'running' | { error: string };
 
 const Ctx = createContext<Store | null>(null);
 
@@ -122,9 +133,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const clearTryOn = useCallback(() => setTryOn([]), []);
 
+  // --- Arka planda fotoğraf düzeltme: "cleaning" işaretli parçalar ikişer ikişer işlenir.
+  const cleaningNow = useRef(new Set<string>());
+  useEffect(() => {
+    if (!ready) return;
+    const waiting = data.items.filter((i) => i.cleaning && i.photoUri && !cleaningNow.current.has(i.id));
+    for (const it of waiting.slice(0, Math.max(0, 2 - cleaningNow.current.size))) {
+      cleaningNow.current.add(it.id);
+      const original = it.photoUri!;
+      cleanGarmentPhoto(original)
+        .then((img) => persistPhoto(img))
+        .then((uri) => ({ photoUri: uri, cleaning: undefined, cleanError: undefined }))
+        .catch((e) => ({ cleaning: undefined, cleanError: e instanceof Error ? e.message : 'Fotoğraf düzeltilemedi.' }))
+        .then((patch) => {
+          cleaningNow.current.delete(it.id);
+          setData((d) => ({ ...d, items: d.items.map((i) => (i.id === it.id ? { ...i, ...patch } : i)) }));
+        });
+    }
+  }, [data.items, ready]);
+
+  // --- Arka planda giydirme: sırayla çalışan kuyruk (aynı alt/üst ara adımları yeniden kullanılsın).
+  const [renders, setRenders] = useState<Record<string, RenderState>>({});
+  const [renderVersion, setRenderVersion] = useState(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const inQueue = useRef(new Set<string>());
+  const renderTryOn = useCallback((modelId: RealModelId, pieces: Item[]) => {
+    const key = cacheKey(modelId, pieces);
+    if (!pieces.length || inQueue.current.has(key)) return;
+    inQueue.current.add(key);
+    setRenders((r) => ({ ...r, [key]: 'queued' }));
+    queue.current = queue.current.then(async () => {
+      setRenders((r) => ({ ...r, [key]: 'running' }));
+      try {
+        await realTryOn(modelId, pieces);
+        setRenders(({ [key]: _done, ...rest }) => rest);
+        setRenderVersion((v) => v + 1);
+      } catch (e) {
+        setRenders((r) => ({ ...r, [key]: { error: e instanceof Error ? e.message : 'Giydirme yapılamadı.' } }));
+      } finally {
+        inQueue.current.delete(key);
+      }
+    });
+  }, []);
+
   const value = useMemo<Store>(
-    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn }),
-    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn]
+    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn }),
+    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -49,7 +49,12 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
 - Uygulamada yalnızca gerçekçi manken var (çizim manken kaldırıldı). Kadın ve erkek
   için üçer beden (ince / orta / dolgun–iri) yapay zekâyla üretildi (`assets/models/`);
   boy–kiloya göre uygun olan gösterilir.
-- **Bu kombini gerçek mankene giydir** düğmesi, fotoğrafı olan üst, alt ve dış giyim
+- Giydirme ve fotoğraf düzeltme **arka planda** çalışır: kıyafet ekleyince beklemeden
+  kaydedilir, fotoğraf sonra düzelir; giydirme sürerken başka ekrana geçilebilir.
+  "İlk 3 öneriyi önceden giydir" (Bugün) ve "Haftanın kombinlerini önceden giydir" (Hafta)
+  tek dokunuşla sıraya koyar. Ara adımlar (alt, alt+üst) saklanır; sadece üst değişirse
+  oradan devam edilir.
+- **Bu kombini mankene giydir** düğmesi, fotoğrafı olan üst, alt ve dış giyim
   parçalarını FASHN `tryon-max` ile mankene giydirir. Parça başına yaklaşık 20 saniye ve
   2 kredi (~0,15 $). Aynı kombin tekrar istenirse telefondaki kayıttan gelir, kredi harcamaz.
 - FASHN anahtarı telefona inmez: `src/app/api/tryon+api.ts` bilgisayarda çalışan ara

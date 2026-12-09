@@ -7,6 +7,8 @@ import { GarmentIcon } from '@/components/garment-icon';
 import { Card, Chip, Screen, T, tap } from '@/components/ui';
 import { OCCASION_LABELS, outfitItems, simpleRequest, suggestOutfits, type Outfit } from '@/lib/stylist';
 import type { Occasion, WearRecord } from '@/lib/types';
+import { PrepareButton } from '@/components/prepare-button';
+import { RealStage } from '@/components/real-stage';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
@@ -61,6 +63,10 @@ export default function Week() {
       />
       <Screen>
         <T variant="caption">Önümüzdeki 7 gün, hava durumuna ve gününe göre planlandı.</T>
+        <PrepareButton
+          outfits={plan.flatMap(({ outfit }) => (outfit ? [outfitItems(outfit)] : []))}
+          label="Haftanın kombinlerini önceden giydir"
+        />
         {plan.map(({ day, date, occasion, outfit }, i) => {
           const isOpen = open === day.date;
           const pieces = outfit ? outfitItems(outfit) : [];
@@ -107,6 +113,7 @@ export default function Week() {
                   </ScrollView>
                   {outfit ? (
                     <>
+                      <RealStage items={pieces} height={380} />
                       <T variant="callout">{pieces.map((x) => x.name).join(' · ')}</T>
                       <T variant="caption">{outfit.reasons[0]}</T>
                     </>

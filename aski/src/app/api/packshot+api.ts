@@ -27,9 +27,9 @@ export async function POST(request: Request) {
   try {
     apiKey();
     const image = body.image;
-    const id = startJob(() =>
-      runFashn('packshot', { product_image: image, prompt: PROMPT, aspect_ratio: '1:1', resolution: '1k', generation_mode: 'balanced' })
-    );
+    const id = startJob(async () => ({
+      image: await runFashn('packshot', { product_image: image, prompt: PROMPT, aspect_ratio: '1:1', resolution: '1k', generation_mode: 'balanced' }),
+    }));
     return Response.json({ id });
   } catch (e) {
     return errorResponse(e);

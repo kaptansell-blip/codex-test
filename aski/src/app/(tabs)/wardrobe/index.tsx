@@ -12,7 +12,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { GarmentIcon } from '@/components/garment-icon';
 import { Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { colorInfo, hexOf, lightness } from '@/lib/colors';
-import { CLEAN_CREDITS, cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
+import { CLEAN_CREDITS } from '@/lib/photos';
 import { CATEGORY_LABELS, CATEGORY_ORDER, categoryOf, kindLabel } from '@/lib/garments';
 import type { Category, ClosetMaterial, Item } from '@/lib/types';
 import { useStore } from '@/state/store';
@@ -65,7 +65,6 @@ const fold = (s: string) =>
 export default function Wardrobe() {
   const p = usePalette();
   const { items, profile, history, updateProfile, removeItem, updateItem, tryOn, toggleTryOn } = useStore();
-  const [fixing, setFixing] = useState<string | null>(null);
   const [view, setView] = useState(0);
   const [sortByColor, setSortByColor] = useState(0);
   const [filter, setFilter] = useState<Category | 'all'>('all');
@@ -81,6 +80,7 @@ export default function Wardrobe() {
     return sortByColor ? [...list].sort((a, b) => lightness(hexOf(b.color)) - lightness(hexOf(a.color))) : list;
   }, [items, query, sortByColor]);
 
+  const cleaningCount = items.filter((i) => i.cleaning).length;
   const unworn = useMemo(() => {
     const since = new Date();
     since.setDate(since.getDate() - 30);
@@ -92,22 +92,10 @@ export default function Wardrobe() {
     tap();
     toggleTryOn(it.id);
   };
-  const fixPhoto = async (it: Item) => {
-    if (!it.photoUri) return;
-    setFixing(it.id);
-    try {
-      const clean = await cleanGarmentPhoto(it.photoUri);
-      updateItem(it.id, { photoUri: await persistPhoto(clean) });
-    } catch (e) {
-      Alert.alert('Fotoğraf düzeltilemedi', e instanceof Error ? e.message : '');
-    } finally {
-      setFixing(null);
-    }
-  };
   const askDelete = (it: Item) =>
-    Alert.alert(it.name, fixing === it.id ? 'Fotoğrafı düzeltiliyor…' : undefined, [
-      ...(it.photoUri && !fixing
-        ? [{ text: `Fotoğrafı düzelt (${CLEAN_CREDITS} kredi)`, onPress: () => fixPhoto(it) }]
+    Alert.alert(it.name, it.cleaning ? 'Fotoğrafı arka planda düzeltiliyor…' : it.cleanError, [
+      ...(it.photoUri && !it.cleaning
+        ? [{ text: `Fotoğrafı düzelt (${CLEAN_CREDITS} kredi)`, onPress: () => updateItem(it.id, { cleaning: true, cleanError: undefined }) }]
         : []),
       {
         text: 'Sil',
@@ -292,11 +280,11 @@ export default function Wardrobe() {
           </View>
         )}
 
-        {fixing && (
+        {cleaningCount > 0 && (
           <View style={[styles.tryBar, { backgroundColor: p.accentSoft }]}>
             <ActivityIndicator color={p.accent} />
             <Text style={{ color: p.accentText, fontWeight: '600', fontSize: 14, flex: 1 }}>
-              Fotoğraf düzeltiliyor: beyaz zemin, ütülü, askıda (~20 sn)
+              {cleaningCount} fotoğraf arka planda düzeltiliyor (beyaz zemin, ütülü, askıda)
             </Text>
           </View>
         )}
@@ -382,6 +370,16 @@ function Slot({
           },
         ]}>
         <GarmentIcon item={item} size={size} />
+        {item.cleaning && (
+          <View style={styles.busy}>
+            <ActivityIndicator color="#fff" size="small" />
+          </View>
+        )}
+        {item.cleanError && !item.cleaning && (
+          <View style={[styles.check, { backgroundColor: '#B3261E', left: -4, right: undefined }]}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>!</Text>
+          </View>
+        )}
         {on && (
           <View style={[styles.check, { backgroundColor: p.accent }]}>
             <SymbolView name="checkmark" size={10} tintColor={p.onAccent} weight="bold" />
@@ -443,6 +441,17 @@ const styles = StyleSheet.create({
   rod: { height: 4, borderRadius: 2, backgroundColor: '#A8A097', marginHorizontal: 2, marginBottom: -14, marginTop: 4 },
   shelfLip: { height: 6, marginHorizontal: -8, marginTop: 4 },
   slot: { borderRadius: 12, borderWidth: 2, padding: 2, marginBottom: 8 },
+  busy: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    right: 2,
+    bottom: 2,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   check: {
     position: 'absolute',
     top: -4,

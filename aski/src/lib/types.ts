@@ -35,6 +35,10 @@ export type Item = {
   /** Spor giyim (eşofman, spor ayakkabı, tayt…) */
   sporty?: boolean;
   photoUri?: string;
+  /** Fotoğraf arka planda düzeltilmeyi bekliyor */
+  cleaning?: boolean;
+  /** Düzeltme başarısız olduysa nedeni */
+  cleanError?: string;
   createdAt: string;
 };
 

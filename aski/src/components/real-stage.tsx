@@ -10,65 +10,74 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { tap } from '@/components/ui';
 import { ZoomViewer } from '@/components/zoom-viewer';
 import { realModelFor } from '@/lib/real-model';
-import { cachedTryOn, cacheKey, CREDITS_PER_PIECE, realTryOn, tryOnCandidates, USD_PER_CREDIT } from '@/lib/real-tryon';
+import {
+  cachedTryOn,
+  cacheKey,
+  CREDITS_PER_PIECE,
+  piecesToRender,
+  SECONDS_PER_PIECE,
+  tryOnCandidates,
+  USD_PER_CREDIT,
+} from '@/lib/real-tryon';
 import type { Item } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
 export function RealStage({ items, height }: { items: Item[]; height: number }) {
   const p = usePalette();
-  const { profile } = useStore();
+  const { profile, renders, renderVersion, renderTryOn } = useStore();
   const model = realModelFor(profile.gender, profile.heightCm, profile.weightKg);
   const pieces = tryOnCandidates(items);
   const key = cacheKey(model.id, pieces);
+  const status = renders[key];
+  const loading = status === 'queued' || status === 'running';
+  const error = typeof status === 'object' ? status.error : undefined;
+  const preparing = pieces.some((i) => i.cleaning);
 
   const [image, setImage] = useState<string | undefined>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [plain, setPlain] = useState(false);
+  const [toRender, setToRender] = useState(pieces.length);
   const [zoom, setZoom] = useState(false);
 
-  // Kombin ya da manken değişince eski sonucu bırak, önbellekte varsa hemen göster.
+  // Kombin değişince ya da arka planda bir giydirme bitince kayıttan oku.
   useEffect(() => {
     let alive = true;
-    setImage(undefined);
-    setError(undefined);
-    if (pieces.length) cachedTryOn(key).then((hit) => alive && hit && setImage(hit));
+    setPlain(false);
+    if (!pieces.length) {
+      setImage(undefined);
+      return;
+    }
+    cachedTryOn(key).then((hit) => alive && setImage(hit));
+    piecesToRender(model.id, pieces).then((n) => alive && setToRender(n));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  const run = async () => {
-    setLoading(true);
-    setError(undefined);
-    try {
-      setImage(await realTryOn(model, pieces));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Giydirme yapılamadı.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [key, renderVersion]);
 
   const ask = () => {
     tap();
-    const credits = pieces.length * CREDITS_PER_PIECE;
+    const credits = toRender * CREDITS_PER_PIECE;
+    const reused = pieces.length - toRender;
     Alert.alert(
-      'Gerçek mankende gör',
-      `${pieces.map((x) => x.name).join(', ')} giydirilecek.\nYaklaşık ${pieces.length * 20} saniye sürer, ${credits} FASHN kredisi (~${(credits * USD_PER_CREDIT).toFixed(2)} $) harcar.`,
+      'Mankene giydir',
+      `${pieces.map((x) => x.name).join(', ')}\n\n` +
+        (reused > 0 ? `${reused} parça daha önce giydirilmişti, oradan devam edeceğim.\n` : '') +
+        `Yaklaşık ${toRender * SECONDS_PER_PIECE} saniye, ${credits} FASHN kredisi (~${(credits * USD_PER_CREDIT).toFixed(2)} $).\n\n` +
+        'Beklemen gerekmez: başka ekrana geçebilirsin, hazır olunca burada olacak.',
       [
         { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Giydir', onPress: run },
+        { text: 'Giydir', onPress: () => renderTryOn(model.id, pieces) },
       ]
     );
   };
 
+  const shown = image && !plain ? image : undefined;
   const missing = items.length - pieces.length;
 
   return (
     <View style={{ gap: Space.sm }}>
-      <ZoomViewer source={image ? { uri: image } : model.source} visible={zoom} onClose={() => setZoom(false)} />
+      <ZoomViewer source={shown ? { uri: shown } : model.source} visible={zoom} onClose={() => setZoom(false)} />
       <View style={[styles.stage, { height, backgroundColor: '#E9E6E1' }]}>
         <Pressable
           accessibilityRole="imagebutton"
@@ -76,11 +85,11 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
           onPress={() => setZoom(true)}
           style={StyleSheet.absoluteFill}>
           <Image
-            source={image ? { uri: image } : model.source}
+            source={shown ? { uri: shown } : model.source}
             style={StyleSheet.absoluteFill}
             contentFit="contain"
             transition={250}
-            accessibilityLabel={image ? 'Kombini giymiş manken' : 'Manken'}
+            accessibilityLabel={shown ? 'Kombini giymiş manken' : 'Manken'}
           />
         </Pressable>
         <View pointerEvents="none" style={[styles.expand, { backgroundColor: p.card }]}>
@@ -89,27 +98,31 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
         {loading && (
           <View style={styles.overlay}>
             <ActivityIndicator color="#fff" size="large" />
-            <Text style={styles.overlayText}>Manken giyiniyor…</Text>
-            <Text style={[styles.overlayText, { fontSize: 13, fontWeight: '500' }]}>Yaklaşık {pieces.length * 20} saniye</Text>
+            <Text style={styles.overlayText}>{status === 'queued' ? 'Sırada bekliyor…' : 'Manken giyiniyor…'}</Text>
+            <Text style={[styles.overlayText, { fontSize: 13, fontWeight: '500', textAlign: 'center', paddingHorizontal: 24 }]}>
+              Yaklaşık {Math.max(1, toRender) * SECONDS_PER_PIECE} saniye. Başka ekrana geçebilirsin.
+            </Text>
           </View>
         )}
         {image && !loading && (
-          <Pressable accessibilityRole="button" onPress={() => setImage(undefined)} style={[styles.pill, { backgroundColor: p.card }]}>
-            <Text style={{ color: p.text, fontSize: 12, fontWeight: '600' }}>Giydirmeden göster</Text>
+          <Pressable accessibilityRole="button" onPress={() => setPlain((x) => !x)} style={[styles.pill, { backgroundColor: p.card }]}>
+            <Text style={{ color: p.text, fontSize: 12, fontWeight: '600' }}>{plain ? 'Giydirilmiş göster' : 'Giydirmeden göster'}</Text>
           </Pressable>
         )}
       </View>
 
       {error && <Text style={{ color: '#B3261E', fontSize: 14 }}>{error}</Text>}
 
-      {pieces.length > 0 && !image && (
+      {preparing && !image && (
+        <Text style={{ color: p.textSecondary, fontSize: 14 }}>Kıyafet fotoğrafları hâlâ düzeltiliyor; bitince giydirebilirsin.</Text>
+      )}
+      {pieces.length > 0 && !image && !loading && !preparing && (
         <Pressable
           accessibilityRole="button"
-          disabled={loading}
           onPress={ask}
-          style={({ pressed }) => [styles.cta, { backgroundColor: p.accent, opacity: pressed || loading ? 0.7 : 1 }]}>
+          style={({ pressed }) => [styles.cta, { backgroundColor: p.accent, opacity: pressed ? 0.7 : 1 }]}>
           <SymbolView name="sparkles" size={18} tintColor={p.onAccent} />
-          <Text style={{ color: p.onAccent, fontWeight: '700', fontSize: 16 }}>Bu kombini gerçek mankene giydir</Text>
+          <Text style={{ color: p.onAccent, fontWeight: '700', fontSize: 16 }}>Bu kombini mankene giydir</Text>
         </Pressable>
       )}
       {pieces.length === 0 && (

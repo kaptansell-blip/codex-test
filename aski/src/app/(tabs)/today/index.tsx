@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
+import { PrepareButton } from '@/components/prepare-button';
 import { RealStage } from '@/components/real-stage';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { CATEGORY_LABELS, categoryOf } from '@/lib/garments';
@@ -180,6 +181,9 @@ export default function Today() {
         </View>
 
         <Segmented values={['Önerilen kombin', 'Kendim giydireyim']} index={view} onChange={setView} />
+        {view === 0 && outfits.length > 1 && (
+          <PrepareButton outfits={outfits.slice(0, 3).map(outfitItems)} label="İlk 3 öneriyi önceden giydir" />
+        )}
 
         <Card style={{ padding: Space.md }}>
           <View style={styles.titleRow}>

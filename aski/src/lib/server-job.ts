@@ -16,7 +16,7 @@ async function request(url: string, init?: RequestInit) {
   return json;
 }
 
-export async function runServerJob(path: string, body: unknown, maxSeconds = 300): Promise<string> {
+export async function runServerJob<T = Record<string, unknown>>(path: string, body: unknown, maxSeconds = 300): Promise<T> {
   const { id } = await request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -36,7 +36,7 @@ export async function runServerJob(path: string, body: unknown, maxSeconds = 300
       if (++misses >= 4) throw e;
       continue;
     }
-    if (s.status === 'done' && s.image) return s.image as string;
+    if (s.status === 'done') return s as T;
     if (s.status === 'failed') throw new Error(s.message ?? 'İşlem yapılamadı.');
   }
   throw new Error('İşlem çok uzun sürdü, tekrar dene.');

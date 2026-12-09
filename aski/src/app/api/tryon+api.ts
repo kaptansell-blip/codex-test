@@ -16,8 +16,14 @@ export function GET(request: Request) {
 const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
 const MAX_GARMENTS = 3;
 
+/**
+ * İstek: { modelId, garments, start? }. `start` verilirse (önceden giydirilmiş ara sonuç)
+ * giydirme oradan devam eder; böylece aynı alt + üst tekrar giydirilmez.
+ * Yanıt: her adımın sonucu (images[i] = ilk i+1 parça giydirilmiş hâl).
+ */
+
 export async function POST(request: Request) {
-  let body: { modelId?: unknown; garments?: unknown };
+  let body: { modelId?: unknown; garments?: unknown; start?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -33,14 +39,23 @@ export async function POST(request: Request) {
 
   try {
     apiKey();
-    const file = await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`));
-    const start = `data:image/jpeg;base64,${file.toString('base64')}`;
+    let start: string;
+    if (body.start !== undefined) {
+      if (!isImage(body.start)) return Response.json({ error: 'bad', message: 'Geçersiz başlangıç fotoğrafı.' }, { status: 400 });
+      start = body.start;
+    } else {
+      const file = await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`));
+      start = `data:image/jpeg;base64,${file.toString('base64')}`;
+    }
     const id = startJob(async () => {
+      const images: string[] = [];
       let current = start;
       for (const g of garments as string[]) {
-        current = await runFashn('tryon-max', { model_image: current, product_image: g, resolution: '1k', generation_mode: 'balanced' });
+        // "fast" modu ~15 sn sürüyor, kalitesi "balanced" ile neredeyse aynı.
+        current = await runFashn('tryon-max', { model_image: current, product_image: g, resolution: '1k', generation_mode: 'fast' });
+        images.push(current);
       }
-      return current;
+      return { images };
     });
     return Response.json({ id });
   } catch (e) {

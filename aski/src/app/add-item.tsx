@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Button, Card, Segmented, T, tap } from '@/components/ui';
@@ -19,7 +19,7 @@ const DEFAULT_KIND: Record<Category, GarmentKind> = {
   belt: 'belt',
   accessory: 'bag',
 };
-import { CLEAN_CREDITS, cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
+import { persistPhoto } from '@/lib/photos';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
@@ -28,10 +28,8 @@ export default function AddItem() {
   const { addItem } = useStore();
   const params = useLocalSearchParams<{ category?: Category }>();
   const [photoUri, setPhotoUri] = useState<string | undefined>();
-  const [cleaned, setCleaned] = useState<string | undefined>();
-  const [useCleaned, setUseCleaned] = useState(true);
-  const [cleaning, setCleaning] = useState(false);
-  const [cleanError, setCleanError] = useState<string | undefined>();
+  const [fix, setFix] = useState(true);
+  const [added, setAdded] = useState(0);
   const [saving, setSaving] = useState(false);
   const [kind, setKind] = useState<GarmentKind>(() => (params.category && DEFAULT_KIND[params.category]) || 'sweater');
   const [color, setColor] = useState('krem');
@@ -54,22 +52,6 @@ export default function AddItem() {
     if (!res.canceled) {
       const uri = res.assets[0].uri;
       setPhotoUri(uri);
-      clean(uri);
-    }
-  };
-
-  // Fotoğraf seçilir seçilmez beyaz zeminli, ütülü, askıda bir ürün fotoğrafına çevrilir.
-  const clean = async (uri: string) => {
-    setCleaned(undefined);
-    setCleanError(undefined);
-    setUseCleaned(true);
-    setCleaning(true);
-    try {
-      setCleaned(await cleanGarmentPhoto(uri));
-    } catch (e) {
-      setCleanError(e instanceof Error ? e.message : 'Fotoğraf düzeltilemedi.');
-    } finally {
-      setCleaning(false);
     }
   };
 
@@ -78,17 +60,17 @@ export default function AddItem() {
   const metalOnly = cat === 'accessory' && kind !== 'bag' && kind !== 'hat';
   const palette = metalOnly ? COLORS.filter((c) => c.metal) : COLORS.filter((c) => !c.metal || kind === 'bag');
 
-  const save = async () => {
+  /** Kaydeder; fotoğraf düzeltme arka planda sürer, beklemeye gerek yok. */
+  const save = async (another: boolean) => {
     if (saving) return;
     if (!photoUri) {
       Alert.alert('Fotoğraf gerekli', 'Önce kıyafetinin fotoğrafını çek ya da galeriden seç.');
       return;
     }
     setSaving(true);
-    let stored: string | undefined;
+    let stored: string;
     try {
-      const chosen = cleaned && useCleaned ? cleaned : photoUri;
-      stored = chosen ? await persistPhoto(chosen) : undefined;
+      stored = await persistPhoto(photoUri);
     } catch {
       stored = photoUri;
     }
@@ -103,9 +85,18 @@ export default function AddItem() {
       long: showLong ? long : false,
       sporty: sporty || undefined,
       photoUri: stored,
+      cleaning: fix || undefined,
       createdAt: new Date().toISOString(),
     });
-    router.back();
+    setSaving(false);
+    if (!another) {
+      router.back();
+      return;
+    }
+    tap();
+    setAdded((n) => n + 1);
+    setPhotoUri(undefined);
+    setName('');
   };
 
   return (
@@ -116,37 +107,25 @@ export default function AddItem() {
       automaticallyAdjustKeyboardInsets>
       <View style={[styles.photo, { backgroundColor: p.stage }]}>
         {photoUri ? (
-          <Image
-            source={{ uri: cleaned && useCleaned ? cleaned : photoUri }}
-            style={StyleSheet.absoluteFill}
-            contentFit={cleaned && useCleaned ? 'contain' : 'cover'}
-            transition={250}
-          />
+          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
         ) : (
           <View style={{ alignItems: 'center', gap: Space.sm }}>
             <SymbolView name="camera" size={44} tintColor={p.textSecondary} />
             <Text style={{ color: p.textSecondary, fontSize: 15, fontWeight: '600' }}>Kıyafetinin fotoğrafını çek</Text>
           </View>
         )}
-        {cleaning && (
-          <View style={styles.overlay}>
-            <ActivityIndicator color="#fff" size="large" />
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Fotoğraf düzeltiliyor…</Text>
-            <Text style={{ color: '#fff', fontSize: 13 }}>Beyaz zemin, ütülü, askıda · ~20 sn</Text>
-          </View>
-        )}
       </View>
-      {cleaned && (
-        <Segmented values={['Düzeltilmiş', 'Orijinal']} index={useCleaned ? 0 : 1} onChange={(i) => setUseCleaned(i === 0)} />
+      {added > 0 && (
+        <T variant="caption" style={{ color: p.accentText }}>
+          {added} parça eklendi. Fotoğrafları arka planda düzeltiliyor, sen eklemeye devam et.
+        </T>
       )}
-      {cleanError && photoUri && (
-        <View style={{ gap: Space.xs }}>
-          <Text style={{ color: '#B3261E', fontSize: 14 }}>{cleanError}</Text>
-          <Pressable accessibilityRole="button" onPress={() => clean(photoUri)} hitSlop={8}>
-            <Text style={{ color: p.accent, fontWeight: '600', fontSize: 15 }}>Tekrar dene</Text>
-          </Pressable>
-        </View>
-      )}
+      <View style={styles.switchRow}>
+        <T variant="body" style={{ flex: 1 }}>
+          Fotoğrafı düzelt: beyaz zemin, ütülü, askıda (arka planda, 2 kredi)
+        </T>
+        <Switch value={fix} onValueChange={setFix} trackColor={{ true: p.accent }} />
+      </View>
       <View style={{ flexDirection: 'row', gap: Space.sm }}>
         <Button
           kind="primary"
@@ -164,8 +143,8 @@ export default function AddItem() {
         />
       </View>
       <T variant="caption">
-        Kıyafetini nerede çektiğin fark etmez: yatakta, koltukta ya da buruşuk olsa da fotoğrafı beyaz zeminde, ütülü ve askıda
-        gösteririm ({CLEAN_CREDITS} FASHN kredisi). Türü ve rengi aşağıdan seç.
+        Yatakta, koltukta ya da buruşuk çekmen sorun değil; kaydedince fotoğrafı arka planda düzeltirim. Türü ve rengi
+        aşağıdan seç.
       </T>
 
       <Card>
@@ -249,14 +228,8 @@ export default function AddItem() {
         )}
       </Card>
 
-      <Button
-        kind="accent"
-        label={cleaning ? 'Fotoğraf hazırlanıyor…' : saving ? 'Kaydediliyor…' : 'Gardıroba ekle'}
-        onPress={() => {
-          if (!cleaning) save();
-        }}
-        style={{ opacity: cleaning || saving ? 0.6 : 1 }}
-      />
+      <Button kind="accent" label={saving ? 'Kaydediliyor…' : 'Gardıroba ekle'} onPress={() => save(false)} />
+      <Button kind="secondary" label="Kaydet ve yenisini ekle" onPress={() => save(true)} />
     </ScrollView>
   );
 }
