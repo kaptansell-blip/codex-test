@@ -1,0 +1,67 @@
+# Askı
+
+Sanal gardırop ve kombin asistanı. Kıyafetlerini ekle; Askı hava durumuna, ortama ve
+isteğine göre kombin önersin ve senin ölçülerindeki mankenin üstünde göstersin.
+
+Expo (React Native) ile yazıldı. iPhone'da Mac olmadan denenebilir ve yayına çıkarılabilir.
+
+## iPhone'unda denemek (Windows bilgisayarla)
+
+Bir kez yapılacaklar:
+
+1. **Node.js** kur: https://nodejs.org adresinden "LTS" sürümünü indirip kur.
+2. iPhone'una App Store'dan **Expo Go** uygulamasını kur.
+3. Bu projeyi bilgisayarına indir: GitHub'da depoyu aç, dal (branch) olarak
+   `claude/tender-turing-ez934i` seç, **Code → Download ZIP** ile indirip bir klasöre çıkar.
+   (Git kullanıyorsan `git clone` da olur.)
+
+Her denemede:
+
+1. Çıkardığın klasördeki `aski` klasörünü aç. Adres çubuğuna `powershell` yazıp Enter'a bas;
+   o klasörde bir komut penceresi açılır.
+2. İlk seferde paketleri yükle (birkaç dakika sürer):
+   ```
+   npm install
+   ```
+3. Uygulamayı başlat:
+   ```
+   npx expo start
+   ```
+   Windows güvenlik duvarı izin isterse "İzin ver" de.
+4. Ekrana bir **QR kod** gelir. iPhone'un **Kamera** uygulamasıyla okut; uygulama Expo Go
+   içinde açılır. Bilgisayar ve telefon **aynı Wi-Fi ağında** olmalı.
+   - Açılmazsa şunu dene: `npx expo start --tunnel`
+
+Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
+
+## Neler var
+
+- **Bugün:** İsteğini yaz ("yazlık", "toplantım var", "uzun bir şey") ya da hazır seçeneklere
+  dokun. Kombin mankenin üstünde gelir, her önerinin gerekçesi yazar. Parçaları mankenden
+  çıkarıp geri giydirebilir, "Kendim giydireyim" ile kendin seçebilirsin.
+- **Gardırop:** Malzemesini seçebildiğin dolap; parçaya dokununca mankende denenir.
+  Basılı tutunca parça silinir. Sağ üstteki **+** ile yeni parça eklenir.
+- **Hafta:** Önümüzdeki 7 günün hava durumuna göre plan; her günün ortamı değiştirilebilir.
+- **Profil:** Boy, kilo, vücut tipi ve ten alt tonu; manken bunlara göre şekil alır.
+
+Veriler yalnızca telefonda saklanır.
+
+## Kombin motoru
+
+`src/lib/stylist.ts` içindeki kurallar: renk uyumu (nötr taban + tek vurgu, açık–koyu kontrast,
+ton sür ton, analog/tamamlayıcı renkler), ayakkabı–kemer uyumu, ortama göre resmiyet,
+sıcaklığa göre kalınlık ve dış giyim, yağmurda bot, ten alt tonuna göre takı metali,
+son 3 günde giyilenleri tekrar etmeme ve beğen/beğenme geri bildirimi.
+
+## Notlar
+
+- Hava durumu Open-Meteo'dan (İstanbul) alınır. Ücretsiz katmanı ticari olmayan kullanım
+  içindir; App Store'a çıkmadan önce ticari plana ya da başka bir sağlayıcıya geçilmeli.
+- Fotoğraftan otomatik etiketleme ve kişiye özel manken (premium) sonraki adımlar.
+
+## Geliştirici komutları
+
+```
+npx tsc --noEmit     # tip kontrolü
+npx expo start       # geliştirme sunucusu
+```

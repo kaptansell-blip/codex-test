@@ -1,0 +1,75 @@
+export type GarmentKind =
+  | 'tshirt'
+  | 'shirt'
+  | 'sweater'
+  | 'pants'
+  | 'skirt'
+  | 'coat'
+  | 'jacket'
+  | 'shoes'
+  | 'boots'
+  | 'belt'
+  | 'hat'
+  | 'earring'
+  | 'necklace'
+  | 'watch'
+  | 'bag';
+
+export type Category = 'top' | 'bottom' | 'outer' | 'shoes' | 'belt' | 'accessory';
+
+/** 1 = ince/hafif, 2 = orta, 3 = kalın/sıcak tutan */
+export type Warmth = 1 | 2 | 3;
+/** 1 = günlük, 2 = smart, 3 = şık/resmi */
+export type Formality = 1 | 2 | 3;
+
+export type Item = {
+  id: string;
+  name: string;
+  kind: GarmentKind;
+  /** ColorId from colors.ts */
+  color: string;
+  warmth: Warmth;
+  formality: Formality;
+  /** Uzun kol (üstlerde) veya uzun boy (altlarda) */
+  long: boolean;
+  photoUri?: string;
+  createdAt: string;
+};
+
+export type BodyShape = 'dik' | 'kum' | 'armut' | 'elma' | 'ters';
+export type SkinTone = 'sicak' | 'notr' | 'soguk';
+
+export type Profile = {
+  heightCm: number;
+  weightKg: number;
+  shape: BodyShape;
+  tone: SkinTone;
+  styles: string[];
+  closetMaterial: ClosetMaterial;
+};
+
+export type ClosetMaterial = 'ceviz' | 'mese' | 'siyah' | 'beyaz';
+
+export type WearRecord = { date: string; itemIds: string[] };
+
+export type Occasion = 'casual' | 'office' | 'evening' | 'summer';
+
+export type Weather = {
+  tempC: number;
+  description: string;
+  rainy: boolean;
+  /** true when the value is a fallback sample, not live data */
+  sample: boolean;
+};
+
+export type DayForecast = { date: string; maxC: number; description: string; rainy: boolean };
+
+/** What the mannequin should wear */
+export type Look = {
+  top?: { kind: GarmentKind; hex: string };
+  bottom?: { kind: GarmentKind; hex: string };
+  outer?: { kind: GarmentKind; hex: string };
+  shoes?: { kind: GarmentKind; hex: string };
+  belt?: { kind: GarmentKind; hex: string };
+  accessories: { kind: GarmentKind; hex: string }[];
+};
