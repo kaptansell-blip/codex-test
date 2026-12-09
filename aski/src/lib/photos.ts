@@ -6,24 +6,14 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
+import { runServerJob } from '@/lib/server-job';
+
 /** Fotoğraf düzeltme başına harcanan FASHN kredisi */
 export const CLEAN_CREDITS = 2;
 
 export async function cleanGarmentPhoto(uri: string): Promise<string> {
   const small = await manipulateAsync(uri, [{ resize: { width: 1024 } }], { base64: true, compress: 0.85, format: SaveFormat.JPEG });
-  let res: Response;
-  try {
-    res = await fetch('/api/packshot', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: `data:image/jpeg;base64,${small.base64}` }),
-    });
-  } catch {
-    throw new Error('Bilgisayardaki Askı sunucusuna ulaşılamadı. BASLAT penceresi açık mı?');
-  }
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json.image) throw new Error(json.message ?? 'Fotoğraf düzeltilemedi.');
-  return json.image as string;
+  return runServerJob('/api/packshot', { image: `data:image/jpeg;base64,${small.base64}` }, 150);
 }
 
 /** Fotoğrafı (dosya yolu ya da data URI) uygulamanın kalıcı klasörüne yazar, yeni yolu döndürür. */

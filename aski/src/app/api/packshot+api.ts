@@ -2,7 +2,12 @@
  * Kıyafet fotoğrafını düzeltir: yatakta, koltukta ya da buruşuk çekilmiş bir fotoğrafı
  * ütülü, beyaz zeminli, askıda duran temiz bir ürün fotoğrafına çevirir (FASHN packshot).
  */
-import { errorResponse, isImage, runFashn } from '@/server/fashn';
+import { apiKey, errorResponse, isImage, runFashn } from '@/server/fashn';
+import { jobResponse, startJob } from '@/server/jobs';
+
+export function GET(request: Request) {
+  return jobResponse(request);
+}
 
 // Kısa ve net talimat askıyı daha güvenilir getiriyor (uzun talimatta askı kayboluyordu).
 const PROMPT =
@@ -20,14 +25,12 @@ export async function POST(request: Request) {
   if (!isImage(body.image)) return Response.json({ error: 'bad', message: 'Geçersiz fotoğraf.' }, { status: 400 });
 
   try {
-    const image = await runFashn('packshot', {
-      product_image: body.image,
-      prompt: PROMPT,
-      aspect_ratio: '1:1',
-      resolution: '1k',
-      generation_mode: 'balanced',
-    });
-    return Response.json({ image });
+    apiKey();
+    const image = body.image;
+    const id = startJob(() =>
+      runFashn('packshot', { product_image: image, prompt: PROMPT, aspect_ratio: '1:1', resolution: '1k', generation_mode: 'balanced' })
+    );
+    return Response.json({ id });
   } catch (e) {
     return errorResponse(e);
   }

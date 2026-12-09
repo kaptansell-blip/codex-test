@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
 import { categoryOf } from '@/lib/garments';
+import { runServerJob } from '@/lib/server-job';
 import type { RealModelId } from '@/lib/real-model';
 import type { Category, Item } from '@/lib/types';
 
@@ -52,23 +53,12 @@ export async function realTryOn(model: { id: RealModelId; source: number }, piec
 
   const garments = await Promise.all(pieces.map((p) => toDataUri(p.photoUri!, 768)));
 
-  let res: Response;
-  try {
-    res = await fetch('/api/tryon', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ modelId: model.id, garments }),
-    });
-  } catch {
-    throw new Error('Bilgisayardaki Askı sunucusuna ulaşılamadı. BASLAT penceresi açık mı?');
-  }
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json.image) throw new Error(json.message ?? 'Giydirme yapılamadı.');
+  const image = await runServerJob('/api/tryon', { modelId: model.id, garments }, 60 + pieces.length * 90);
 
   const c = await cache();
   const keys = Object.keys(c);
   if (keys.length >= CACHE_MAX) delete c[keys[0]];
-  c[key] = json.image;
+  c[key] = image;
   AsyncStorage.setItem(CACHE_KEY, JSON.stringify(c)).catch(() => {});
-  return json.image;
+  return image;
 }

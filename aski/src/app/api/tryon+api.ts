@@ -6,7 +6,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { errorResponse, isImage, runFashn } from '@/server/fashn';
+import { apiKey, errorResponse, isImage, runFashn } from '@/server/fashn';
+import { jobResponse, startJob } from '@/server/jobs';
+
+export function GET(request: Request) {
+  return jobResponse(request);
+}
 
 const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
 const MAX_GARMENTS = 3;
@@ -27,12 +32,17 @@ export async function POST(request: Request) {
   }
 
   try {
+    apiKey();
     const file = await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`));
-    let current = `data:image/jpeg;base64,${file.toString('base64')}`;
-    for (const g of garments) {
-      current = await runFashn('tryon-max', { model_image: current, product_image: g, resolution: '1k', generation_mode: 'balanced' });
-    }
-    return Response.json({ image: current });
+    const start = `data:image/jpeg;base64,${file.toString('base64')}`;
+    const id = startJob(async () => {
+      let current = start;
+      for (const g of garments as string[]) {
+        current = await runFashn('tryon-max', { model_image: current, product_image: g, resolution: '1k', generation_mode: 'balanced' });
+      }
+      return current;
+    });
+    return Response.json({ id });
   } catch (e) {
     return errorResponse(e);
   }
