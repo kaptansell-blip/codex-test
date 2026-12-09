@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Mannequin } from '@/components/mannequin';
+import { RealStage } from '@/components/real-stage';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { CATEGORY_LABELS, categoryOf } from '@/lib/garments';
 import { lookFromItems, outfitItems, parseRequest, simpleRequest, suggestOutfits, type Request } from '@/lib/stylist';
@@ -43,17 +44,22 @@ export default function Today() {
   const [request, setRequest] = useState<Request>(() => simpleRequest('casual'));
   const [quick, setQuick] = useState<Occasion | null>('casual');
   const [view, setView] = useState(0);
+  const [real, setReal] = useState(0);
   const [index, setIndex] = useState(0);
   const [hidden, setHidden] = useState<string[]>([]);
   const [custom, setCustom] = useState<Partial<Record<Category, string>>>(() => {
     const first = (c: Category) => items.find((i) => categoryOf(i.kind) === c)?.id;
-    return { top: first('top'), bottom: first('bottom'), shoes: first('shoes') };
+    return {
+      top: first('top'),
+      bottom: first('bottom'),
+      shoes: first('shoes'),
+    };
   });
 
   const fbMap = useMemo(() => new Map(feedback.map((f) => [f.key, f.liked])), [feedback]);
   const outfits = useMemo(
     () => suggestOutfits(items, weather, request, profile, history, fbMap),
-    [items, weather, request, profile, history, fbMap]
+    [items, weather, request, profile, history, fbMap],
   );
   const outfit = outfits.length ? outfits[index % outfits.length] : undefined;
   const liked = outfit ? fbMap.get(outfit.key) : undefined;
@@ -75,7 +81,11 @@ export default function Today() {
   const worn = view === 0 ? suggestedPieces.filter((i) => !hidden.includes(i.id)) : customPieces;
   const look = lookFromItems(worn);
 
-  const dateLabel = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateLabel = now.toLocaleDateString('tr-TR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 
   return (
     <>
@@ -111,7 +121,8 @@ export default function Today() {
               accessibilityRole="button"
               accessibilityLabel="Kombin öner"
               onPress={() => submit()}
-              style={({ pressed }) => [styles.send, { backgroundColor: p.accent, opacity: pressed ? 0.7 : 1 }]}>
+              style={({ pressed }) => [styles.send, { backgroundColor: p.accent, opacity: pressed ? 0.7 : 1 }]}
+            >
               <SymbolView name="arrow.up" size={18} tintColor={p.onAccent} weight="bold" />
             </Pressable>
           </View>
@@ -136,7 +147,15 @@ export default function Today() {
               <T variant="caption">Anladığım:</T>
               {request.understood.map((u) => (
                 <View key={u} style={[styles.tag, { backgroundColor: p.accentSoft }]}>
-                  <Text style={{ color: p.accentText, fontSize: 12, fontWeight: '700' }}>{u}</Text>
+                  <Text
+                    style={{
+                      color: p.accentText,
+                      fontSize: 12,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {u}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -176,21 +195,32 @@ export default function Today() {
               </Text>
             </View>
           </View>
-          <View style={[styles.stage, { backgroundColor: p.stage }]}>
-            <View style={[styles.measure, { backgroundColor: p.card }]}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: p.textSecondary }}>
-                {profile.heightCm} cm · {profile.weightKg} kg
-              </Text>
+          <Segmented values={['Çizim manken', 'Gerçek manken']} index={real} onChange={setReal} />
+          {real === 1 ? (
+            <RealStage items={worn} height={460} />
+          ) : (
+            <View style={[styles.stage, { backgroundColor: p.stage }]}>
+              <View style={[styles.measure, { backgroundColor: p.card }]}>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '600',
+                    color: p.textSecondary,
+                  }}
+                >
+                  {profile.heightCm} cm · {profile.weightKg} kg
+                </Text>
+              </View>
+              <Mannequin
+                heightCm={profile.heightCm}
+                weightKg={profile.weightKg}
+                gender={profile.gender}
+                tone={profile.tone}
+                look={look}
+                height={380}
+              />
             </View>
-            <Mannequin
-              heightCm={profile.heightCm}
-              weightKg={profile.weightKg}
-              gender={profile.gender}
-              tone={profile.tone}
-              look={look}
-              height={380}
-            />
-          </View>
+          )}
 
           {view === 0 && !outfit && (
             <T variant="callout">Kombin kurabilmem için en az bir üst, bir alt ve bir ayakkabı eklemelisin.</T>
@@ -214,10 +244,22 @@ export default function Today() {
                       }}
                       style={[
                         styles.piece,
-                        { backgroundColor: off ? p.card : p.cardMuted, borderColor: off ? p.border : p.cardMuted, opacity: off ? 0.5 : 1 },
-                      ]}>
+                        {
+                          backgroundColor: off ? p.card : p.cardMuted,
+                          borderColor: off ? p.border : p.cardMuted,
+                          opacity: off ? 0.5 : 1,
+                        },
+                      ]}
+                    >
                       <GarmentIcon item={it} size={28} />
-                      <Text style={{ color: p.text, fontSize: 13, fontWeight: '600', textDecorationLine: off ? 'line-through' : 'none' }}>
+                      <Text
+                        style={{
+                          color: p.text,
+                          fontSize: 13,
+                          fontWeight: '600',
+                          textDecorationLine: off ? 'line-through' : 'none',
+                        }}
+                      >
                         {it.name}
                       </Text>
                     </Pressable>
@@ -250,8 +292,20 @@ export default function Today() {
                     <T variant="label">{CATEGORY_LABELS[cat]}</T>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.sm }}>
                       {canBeEmpty && (
-                        <OptionTile selected={!custom[cat]} label="Yok" onPress={() => setCustom((c) => ({ ...c, [cat]: undefined }))}>
-                          <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '600' }}>Yok</Text>
+                        <OptionTile
+                          selected={!custom[cat]}
+                          label="Yok"
+                          onPress={() => setCustom((c) => ({ ...c, [cat]: undefined }))}
+                        >
+                          <Text
+                            style={{
+                              color: p.textSecondary,
+                              fontSize: 12,
+                              fontWeight: '600',
+                            }}
+                          >
+                            Yok
+                          </Text>
                         </OptionTile>
                       )}
                       {options.map((it) => (
@@ -259,7 +313,8 @@ export default function Today() {
                           key={it.id}
                           label={it.name}
                           selected={custom[cat] === it.id}
-                          onPress={() => setCustom((c) => ({ ...c, [cat]: it.id }))}>
+                          onPress={() => setCustom((c) => ({ ...c, [cat]: it.id }))}
+                        >
                           <GarmentIcon item={it} size={42} />
                         </OptionTile>
                       ))}
@@ -315,7 +370,17 @@ export default function Today() {
   );
 }
 
-function OptionTile({ children, selected, onPress, label }: { children: React.ReactNode; selected: boolean; onPress: () => void; label: string }) {
+function OptionTile({
+  children,
+  selected,
+  onPress,
+  label,
+}: {
+  children: React.ReactNode;
+  selected: boolean;
+  onPress: () => void;
+  label: string;
+}) {
   const p = usePalette();
   return (
     <Pressable
@@ -326,13 +391,30 @@ function OptionTile({ children, selected, onPress, label }: { children: React.Re
         tap();
         onPress();
       }}
-      style={[styles.option, { backgroundColor: p.cardMuted, borderColor: selected ? p.inverse : p.cardMuted }]}>
+      style={[
+        styles.option,
+        {
+          backgroundColor: p.cardMuted,
+          borderColor: selected ? p.inverse : p.cardMuted,
+        },
+      ]}
+    >
       {children}
     </Pressable>
   );
 }
 
-function IconButton({ name, label, active, onPress }: { name: 'hand.thumbsup' | 'hand.thumbsdown'; label: string; active: boolean; onPress: () => void }) {
+function IconButton({
+  name,
+  label,
+  active,
+  onPress,
+}: {
+  name: 'hand.thumbsup' | 'hand.thumbsdown';
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
   const p = usePalette();
   return (
     <Pressable
@@ -345,15 +427,25 @@ function IconButton({ name, label, active, onPress }: { name: 'hand.thumbsup' | 
       }}
       style={({ pressed }) => [
         styles.iconButton,
-        { backgroundColor: active ? p.accent : p.card, borderColor: active ? p.accent : p.border, opacity: pressed ? 0.7 : 1 },
-      ]}>
+        {
+          backgroundColor: active ? p.accent : p.card,
+          borderColor: active ? p.accent : p.border,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
       <SymbolView name={active ? (`${name}.fill` as const) : name} size={20} tintColor={active ? p.onAccent : p.text} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  weatherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm },
+  weatherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+  },
   weatherPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -374,10 +466,27 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   input: { flex: 1, fontSize: 16, minHeight: 40 },
-  send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm, paddingHorizontal: 4 },
+  send: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Space.sm,
+    paddingHorizontal: 4,
+  },
   tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  understood: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  understood: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
   stage: {
     height: 400,
     borderRadius: Radius.lg,
@@ -387,7 +496,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderCurve: 'continuous',
   },
-  measure: { position: 'absolute', top: 12, left: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  measure: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   piece: {
     flexDirection: 'row',
@@ -408,5 +524,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderCurve: 'continuous',
   },
-  iconButton: { width: 50, height: 50, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  iconButton: {
+    width: 50,
+    height: 50,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

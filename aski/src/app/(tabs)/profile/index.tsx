@@ -1,10 +1,12 @@
 import Slider from '@react-native-community/slider';
+import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Mannequin } from '@/components/mannequin';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
+import { realModelFor } from '@/lib/real-model';
 import type { Gender, SkinTone } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
@@ -28,6 +30,7 @@ export default function Profile() {
   // Kaydırırken mankeni anında güncelle, bırakınca kaydet
   const [h, setH] = useState(profile.heightCm);
   const [w, setW] = useState(profile.weightKg);
+  const [photo, setPhoto] = useState(true);
 
   return (
     <Screen>
@@ -35,7 +38,26 @@ export default function Profile() {
 
       <Card style={{ flexDirection: 'row', gap: Space.md }}>
         <View style={[styles.stage, { backgroundColor: p.stage }]}>
-          <Mannequin heightCm={h} weightKg={w} gender={profile.gender} tone={profile.tone} height={280} />
+          {photo ? (
+            <Image
+              source={realModelFor(profile.gender, h, w).source}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              transition={200}
+              accessibilityLabel="Gerçekçi manken"
+            />
+          ) : (
+            <Mannequin heightCm={h} weightKg={w} gender={profile.gender} tone={profile.tone} height={280} />
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tap();
+              setPhoto((x) => !x);
+            }}
+            style={[styles.stageToggle, { backgroundColor: p.card }]}>
+            <Text style={{ color: p.text, fontSize: 11, fontWeight: '600' }}>{photo ? 'Çizim' : 'Gerçek'}</Text>
+          </Pressable>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', gap: Space.lg }}>
           <View>
@@ -179,6 +201,7 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
+  stageToggle: { position: 'absolute', top: 8, left: 8, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   stage: {
     width: 140,
     height: 300,

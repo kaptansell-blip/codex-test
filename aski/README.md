@@ -44,7 +44,22 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
 - **Hafta:** Önümüzdeki 7 günün hava durumuna göre plan; her günün ortamı değiştirilebilir.
 - **Profil:** Boy, kilo, kadın/erkek manken ve ten alt tonu; manken bunlara göre şekil alır.
 
-Veriler yalnızca telefonda saklanır.
+## Gerçek manken (FASHN)
+
+- Profil, Bugün ve "Mankende gör" ekranlarında **Gerçek manken** seçilebilir. Kadın ve erkek
+  için üçer beden (ince / orta / dolgun–iri) yapay zekâyla üretildi (`assets/models/`);
+  boy–kiloya göre uygun olan gösterilir.
+- **Bu kombini gerçek mankene giydir** düğmesi, fotoğrafı olan üst, alt ve dış giyim
+  parçalarını FASHN `tryon-max` ile mankene giydirir. Parça başına yaklaşık 20 saniye ve
+  2 kredi (~0,15 $). Aynı kombin tekrar istenirse telefondaki kayıttan gelir, kredi harcamaz.
+- FASHN anahtarı telefona inmez: `src/app/api/tryon+api.ts` bilgisayarda çalışan ara
+  sunucudur ve anahtarı `.env.local` dosyasından okur. BASLAT.bat ilk açılışta anahtarı
+  sorar ve bu dosyaya yazar. Anahtarı değiştirmek için `.env.local` dosyasını silip
+  BASLAT.bat'ı yeniden aç.
+- Uygulama App Store'a çıkarken bu ara sunucu internete (ör. EAS Hosting) taşınacak.
+
+Veriler yalnızca telefonda saklanır; gerçek mankende denenen kıyafet fotoğrafları
+giydirme için FASHN'a gönderilir.
 
 ## Kombin motoru
 

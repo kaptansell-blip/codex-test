@@ -2,11 +2,13 @@
  * Gardıroptan seçilen parçaları büyük mankende gösteren sayfa.
  */
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Mannequin } from '@/components/mannequin';
-import { Button, T, tap } from '@/components/ui';
+import { RealStage } from '@/components/real-stage';
+import { Button, Segmented, T, tap } from '@/components/ui';
 import { lookFromItems } from '@/lib/stylist';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
@@ -15,19 +17,25 @@ export default function TryOn() {
   const p = usePalette();
   const { items, tryOn, toggleTryOn, clearTryOn, profile, markWorn } = useStore();
   const worn = items.filter((i) => tryOn.includes(i.id));
+  const [real, setReal] = useState(0);
 
   return (
     <ScrollView contentContainerStyle={{ padding: Space.lg, gap: Space.md }} contentInsetAdjustmentBehavior="automatic">
-      <View style={[styles.stage, { backgroundColor: p.stage }]}>
-        <Mannequin
-          heightCm={profile.heightCm}
-          weightKg={profile.weightKg}
-          gender={profile.gender}
-          tone={profile.tone}
-          look={lookFromItems(worn)}
-          height={420}
-        />
-      </View>
+      <Segmented values={['Çizim manken', 'Gerçek manken']} index={real} onChange={setReal} />
+      {real === 1 ? (
+        <RealStage items={worn} height={480} />
+      ) : (
+        <View style={[styles.stage, { backgroundColor: p.stage }]}>
+          <Mannequin
+            heightCm={profile.heightCm}
+            weightKg={profile.weightKg}
+            gender={profile.gender}
+            tone={profile.tone}
+            look={lookFromItems(worn)}
+            height={420}
+          />
+        </View>
+      )}
 
       {worn.length === 0 ? (
         <T variant="callout">Gardıroptan parça seçmedin. Dolaptaki kıyafetlere dokunarak seçebilirsin.</T>
@@ -44,7 +52,8 @@ export default function TryOn() {
                   tap();
                   toggleTryOn(it.id);
                 }}
-                style={[styles.piece, { backgroundColor: p.cardMuted }]}>
+                style={[styles.piece, { backgroundColor: p.cardMuted }]}
+              >
                 <GarmentIcon item={it} size={28} />
                 <Text style={{ color: p.text, fontSize: 13, fontWeight: '600' }}>{it.name}</Text>
               </Pressable>
@@ -82,5 +91,13 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  piece: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 6, paddingRight: 12, borderRadius: 12 },
+  piece: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingLeft: 6,
+    paddingRight: 12,
+    borderRadius: 12,
+  },
 });

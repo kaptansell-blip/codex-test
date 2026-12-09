@@ -18,17 +18,25 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist node_modules (
-  echo  Ilk calistirma: paketler yukleniyor. Birkac dakika surebilir, pencereyi kapatma...
+echo  Paketler kontrol ediliyor. Ilk seferde birkac dakika surebilir, pencereyi kapatma...
+call npm install --no-fund --no-audit
+if errorlevel 1 (
   echo.
-  call npm install
-  if errorlevel 1 (
-    echo.
-    echo  Paketler yuklenemedi. Bu pencerenin fotografini cekip gonder.
-    pause
-    exit /b 1
-  )
+  echo  Paketler yuklenemedi. Bu pencerenin fotografini cekip gonder.
+  pause
+  exit /b 1
 )
+if exist .env.local goto anahtar_tamam
+echo.
+echo  Gercek manken icin FASHN API anahtari gerekiyor.
+echo  Anahtari kopyala, bu pencereye sag tikla (yapistirir) ve Enter'a bas.
+echo  Simdilik istemiyorsan sadece Enter'a bas.
+set "FASHN_KEY="
+set /p "FASHN_KEY=  Anahtar: "
+if "%FASHN_KEY%"=="" goto anahtar_tamam
+>.env.local echo FASHN_API_KEY=%FASHN_KEY%
+echo  Anahtar bu bilgisayara kaydedildi (.env.local). Kimseyle paylasma.
+:anahtar_tamam
 echo.
 echo  Birazdan bir QR kod cikacak. iPhone Kamera uygulamasiyla okut.
 echo  Bilgisayar ve telefon farkli aglarda da olabilir (tunel modu).
