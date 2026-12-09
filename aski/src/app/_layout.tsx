@@ -22,6 +22,10 @@ function Root() {
         name="add-item"
         options={{ presentation: 'modal', title: 'Yeni parça', headerTintColor: p.accent }}
       />
+      <Stack.Screen
+        name="try-on"
+        options={{ presentation: 'formSheet', sheetAllowedDetents: [0.92], sheetGrabberVisible: true, title: 'Mankende dene', headerTintColor: p.accent }}
+      />
     </Stack>
   );
 }

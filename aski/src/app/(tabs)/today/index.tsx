@@ -7,17 +7,23 @@ import { GarmentIcon } from '@/components/garment-icon';
 import { Mannequin } from '@/components/mannequin';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { CATEGORY_LABELS, categoryOf } from '@/lib/garments';
-import { lookFromItems, outfitItems, parseRequest, suggestOutfits, type Request } from '@/lib/stylist';
+import { lookFromItems, outfitItems, parseRequest, simpleRequest, suggestOutfits, type Request } from '@/lib/stylist';
 import type { Category, Item, Occasion } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
 const QUICK: { label: string; occasion: Occasion }[] = [
   { label: 'Bana bırak', occasion: 'casual' },
-  { label: 'Yazlık', occasion: 'summer' },
-  { label: 'İş toplantısı', occasion: 'office' },
+  { label: 'İş', occasion: 'office' },
   { label: 'Akşam yemeği', occasion: 'evening' },
+  { label: 'Gece / kulüp', occasion: 'party' },
+  { label: 'Randevu', occasion: 'date' },
+  { label: 'Düğün / davet', occasion: 'formal' },
+  { label: 'Spor', occasion: 'sport' },
+  { label: 'Yazlık', occasion: 'summer' },
 ];
+
+const EXAMPLES = ['club için siyah bir şey', 'rahat ama şık', 'kapalı ve açık tonlar', 'yağmurlu ofis günü'];
 
 const CUSTOM_ROWS: Category[] = ['top', 'bottom', 'outer', 'shoes', 'accessory'];
 
@@ -34,7 +40,7 @@ export default function Today() {
   const now = new Date();
 
   const [query, setQuery] = useState('');
-  const [request, setRequest] = useState<Request>({ occasion: 'casual', wantsLong: false });
+  const [request, setRequest] = useState<Request>(() => simpleRequest('casual'));
   const [quick, setQuick] = useState<Occasion | null>('casual');
   const [view, setView] = useState(0);
   const [index, setIndex] = useState(0);
@@ -57,9 +63,9 @@ export default function Today() {
     setHidden([]);
     setView(0);
   };
-  const submit = () => {
-    if (!query.trim()) return;
-    setRequest(parseRequest(query));
+  const submit = (text = query) => {
+    if (!text.trim()) return;
+    setRequest(parseRequest(text));
     setQuick(null);
     reset();
   };
@@ -94,7 +100,7 @@ export default function Today() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              onSubmitEditing={submit}
+              onSubmitEditing={() => submit()}
               placeholder="Aklındakini yaz, ona göre giydireyim"
               placeholderTextColor={p.textSecondary}
               returnKeyType="send"
@@ -104,7 +110,7 @@ export default function Today() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Kombin öner"
-              onPress={submit}
+              onPress={() => submit()}
               style={({ pressed }) => [styles.send, { backgroundColor: p.accent, opacity: pressed ? 0.7 : 1 }]}>
               <SymbolView name="arrow.up" size={18} tintColor={p.onAccent} weight="bold" />
             </Pressable>
@@ -118,12 +124,43 @@ export default function Today() {
                 onPress={() => {
                   setQuick(q.occasion);
                   setQuery('');
-                  setRequest({ occasion: q.occasion, wantsLong: false });
+                  setRequest(simpleRequest(q.occasion));
                   reset();
                 }}
               />
             ))}
           </ScrollView>
+          {request.understood.length > 0 && !quick && (
+            <View style={styles.understood}>
+              <SymbolView name="sparkles" size={14} tintColor={p.accent} />
+              <T variant="caption">Anladığım:</T>
+              {request.understood.map((u) => (
+                <View key={u} style={[styles.tag, { backgroundColor: p.accentSoft }]}>
+                  <Text style={{ color: p.accentText, fontSize: 12, fontWeight: '700' }}>{u}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {request.unclear && (
+            <Card muted style={{ gap: Space.sm }}>
+              <T variant="callout" style={{ color: p.text }}>
+                Tam anlayamadım, günlük bir kombin önerdim. Şöyle yazmayı deneyebilirsin:
+              </T>
+              <View style={styles.understood}>
+                {EXAMPLES.map((e) => (
+                  <Chip
+                    key={e}
+                    label={e}
+                    selected={false}
+                    onPress={() => {
+                      setQuery(e);
+                      submit(e);
+                    }}
+                  />
+                ))}
+              </View>
+            </Card>
+          )}
         </View>
 
         <Segmented values={['Önerilen kombin', 'Kendim giydireyim']} index={view} onChange={setView} />
@@ -148,7 +185,7 @@ export default function Today() {
             <Mannequin
               heightCm={profile.heightCm}
               weightKg={profile.weightKg}
-              shape={profile.shape}
+              gender={profile.gender}
               tone={profile.tone}
               look={look}
               height={380}
@@ -340,6 +377,7 @@ const styles = StyleSheet.create({
   send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm, paddingHorizontal: 4 },
   tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  understood: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   stage: {
     height: 400,
     borderRadius: Radius.lg,

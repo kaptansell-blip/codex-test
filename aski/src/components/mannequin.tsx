@@ -1,5 +1,5 @@
 /**
- * Yüzü düz, cansız manken. Boy, kilo ve vücut tipine göre şekil alır;
+ * Yüzü düz, cansız manken. Boy, kilo ve cinsiyete (kadın/erkek) göre şekil alır;
  * kendisine verilen "look" içindeki kıyafetleri giyer.
  *
  * Tüm şekiller 200×400'lük bir koordinat sisteminde, parametrik olarak üretilir.
@@ -8,32 +8,30 @@
 import { memo, useMemo } from 'react';
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import type { BodyShape, Look, SkinTone } from '@/lib/types';
+import type { Gender, Look, SkinTone } from '@/lib/types';
 
 type Props = {
   heightCm: number;
   weightKg: number;
-  shape: BodyShape;
+  gender: Gender;
   tone: SkinTone;
   look?: Look;
   /** Kutunun yüksekliği (px). 190 cm bu yüksekliği tam doldurur. */
   height: number;
 };
 
-const SHAPES: Record<BodyShape, { s: number; c: number; w: number; h: number }> = {
-  dik: { s: 1, c: 1, w: 1.02, h: 0.95 },
-  kum: { s: 1, c: 1.02, w: 0.86, h: 1.02 },
-  armut: { s: 0.94, c: 0.94, w: 0.92, h: 1.12 },
-  elma: { s: 1, c: 1.06, w: 1.14, h: 0.98 },
-  ters: { s: 1.12, c: 1.08, w: 0.95, h: 0.9 },
+// Kadın: daha dar omuz, belirgin bel ve kalça. Erkek: geniş omuz, düz bel, dar kalça.
+const SHAPES: Record<Gender, { s: number; c: number; w: number; h: number }> = {
+  kadin: { s: 0.96, c: 1.0, w: 0.84, h: 1.05 },
+  erkek: { s: 1.14, c: 1.1, w: 1.0, h: 0.9 },
 };
 
 const SKIN: Record<SkinTone, string> = { sicak: '#E2CBAE', notr: '#DCD1C5', soguk: '#E3D3D2' };
 
 const n = (v: number) => Math.round(v * 10) / 10;
 
-function geometry(heightCm: number, weightKg: number, shape: BodyShape) {
-  const m = SHAPES[shape];
+function geometry(heightCm: number, weightKg: number, gender: Gender) {
+  const m = SHAPES[gender] ?? SHAPES.kadin;
   const bmi = weightKg / Math.pow(heightCm / 100, 2);
   const f = Math.max(0.78, Math.min(1.45, 0.82 + (bmi - 18) * 0.045));
   const S = 38 * Math.sqrt(f) * m.s;
@@ -92,8 +90,8 @@ function geometry(heightCm: number, weightKg: number, shape: BodyShape) {
   };
 }
 
-function MannequinImpl({ heightCm, weightKg, shape, tone, look, height }: Props) {
-  const g = useMemo(() => geometry(heightCm, weightKg, shape), [heightCm, weightKg, shape]);
+function MannequinImpl({ heightCm, weightKg, gender, tone, look, height }: Props) {
+  const g = useMemo(() => geometry(heightCm, weightKg, gender), [heightCm, weightKg, gender]);
   const skin = SKIN[tone];
   const svgH = height * Math.max(0.7, Math.min(1.05, heightCm / 190));
   const top = look?.top;

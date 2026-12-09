@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -9,20 +9,31 @@ import { GarmentIcon } from '@/components/garment-icon';
 import { Button, Card, Segmented, T, tap } from '@/components/ui';
 import { COLORS, colorInfo } from '@/lib/colors';
 import { GARMENT_KINDS, categoryOf, kindLabel } from '@/lib/garments';
-import type { Formality, GarmentKind, Warmth } from '@/lib/types';
+import type { Category, Formality, GarmentKind, Warmth } from '@/lib/types';
+
+const DEFAULT_KIND: Record<Category, GarmentKind> = {
+  top: 'shirt',
+  bottom: 'pants',
+  outer: 'coat',
+  shoes: 'shoes',
+  belt: 'belt',
+  accessory: 'bag',
+};
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
 export default function AddItem() {
   const p = usePalette();
   const { addItem } = useStore();
+  const params = useLocalSearchParams<{ category?: Category }>();
   const [photoUri, setPhotoUri] = useState<string | undefined>();
-  const [kind, setKind] = useState<GarmentKind>('sweater');
+  const [kind, setKind] = useState<GarmentKind>(() => (params.category && DEFAULT_KIND[params.category]) || 'sweater');
   const [color, setColor] = useState('krem');
   const [name, setName] = useState('');
   const [warmth, setWarmth] = useState(1);
   const [formality, setFormality] = useState(0);
   const [long, setLong] = useState(true);
+  const [sporty, setSporty] = useState(false);
 
   const pick = async (camera: boolean) => {
     const perm = camera
@@ -52,6 +63,7 @@ export default function AddItem() {
       warmth: (warmth + 1) as Warmth,
       formality: (formality + 1) as Formality,
       long: showLong ? long : false,
+      sporty: sporty || undefined,
       photoUri,
       createdAt: new Date().toISOString(),
     });
@@ -158,6 +170,14 @@ export default function AddItem() {
               {cat === 'bottom' ? 'Uzun boy' : 'Uzun kol'}
             </T>
             <Switch value={long} onValueChange={setLong} trackColor={{ true: p.accent }} />
+          </View>
+        )}
+        {cat !== 'accessory' && cat !== 'belt' && (
+          <View style={styles.switchRow}>
+            <T variant="body" style={{ flex: 1 }}>
+              Spor giyim (eşofman, tayt, koşu ayakkabısı)
+            </T>
+            <Switch value={sporty} onValueChange={setSporty} trackColor={{ true: p.accent }} />
           </View>
         )}
       </Card>

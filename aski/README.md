@@ -33,13 +33,16 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
 
 ## Neler var
 
-- **Bugün:** İsteğini yaz ("yazlık", "toplantım var", "uzun bir şey") ya da hazır seçeneklere
-  dokun. Kombin mankenin üstünde gelir, her önerinin gerekçesi yazar. Parçaları mankenden
+- **Bugün:** İsteğini yaz ("club için siyah bir şey", "rahat ama şık", "toplantım var",
+  "uzun bir şey") ya da hazır seçeneklere dokun. Uygulama ne anladığını etiketlerle gösterir. Kombin mankenin üstünde gelir, her önerinin gerekçesi yazar. Parçaları mankenden
   çıkarıp geri giydirebilir, "Kendim giydireyim" ile kendin seçebilirsin.
-- **Gardırop:** Malzemesini seçebildiğin dolap; parçaya dokununca mankende denenir.
-  Basılı tutunca parça silinir. Sağ üstteki **+** ile yeni parça eklenir.
+- **Gardırop:** En üstteki **Kıyafet ekle** düğmesiyle (ya da her bölmenin sonundaki
+  **Ekle** kutusuyla) parça eklenir. Ahşap dolap bölmelere ayrılır (dış giyim, üstler,
+  altlar, ayakkabılık, çanta–şapka, takı çekmecesi); her bölme yana kayar. Arama kutusu
+  ve "Liste" görünümü çok parçada işi kolaylaştırır. Parçaya dokun → mankende dene,
+  "Mankende gör" ile büyük mankende bak. Basılı tut → sil.
 - **Hafta:** Önümüzdeki 7 günün hava durumuna göre plan; her günün ortamı değiştirilebilir.
-- **Profil:** Boy, kilo, vücut tipi ve ten alt tonu; manken bunlara göre şekil alır.
+- **Profil:** Boy, kilo, kadın/erkek manken ve ten alt tonu; manken bunlara göre şekil alır.
 
 Veriler yalnızca telefonda saklanır.
 

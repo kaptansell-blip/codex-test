@@ -5,12 +5,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Card, Chip, Screen, T, tap } from '@/components/ui';
-import { OCCASION_LABELS, outfitItems, suggestOutfits, type Outfit } from '@/lib/stylist';
+import { OCCASION_LABELS, outfitItems, simpleRequest, suggestOutfits, type Outfit } from '@/lib/stylist';
 import type { Occasion, WearRecord } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
-const OCCASIONS: Occasion[] = ['casual', 'office', 'evening', 'summer'];
+const OCCASIONS: Occasion[] = ['casual', 'office', 'evening', 'party', 'date', 'formal', 'sport', 'summer'];
 
 export default function Week() {
   const p = usePalette();
@@ -29,7 +29,7 @@ export default function Week() {
       const list = suggestOutfits(
         items,
         { tempC: day.maxC, description: day.description, rainy: day.rainy, sample: false },
-        { occasion, wantsLong: false },
+        simpleRequest(occasion),
         profile,
         planned,
         fb,

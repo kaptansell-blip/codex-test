@@ -32,17 +32,19 @@ export type Item = {
   formality: Formality;
   /** Uzun kol (üstlerde) veya uzun boy (altlarda) */
   long: boolean;
+  /** Spor giyim (eşofman, spor ayakkabı, tayt…) */
+  sporty?: boolean;
   photoUri?: string;
   createdAt: string;
 };
 
-export type BodyShape = 'dik' | 'kum' | 'armut' | 'elma' | 'ters';
+export type Gender = 'kadin' | 'erkek';
 export type SkinTone = 'sicak' | 'notr' | 'soguk';
 
 export type Profile = {
   heightCm: number;
   weightKg: number;
-  shape: BodyShape;
+  gender: Gender;
   tone: SkinTone;
   styles: string[];
   closetMaterial: ClosetMaterial;
@@ -52,7 +54,7 @@ export type ClosetMaterial = 'ceviz' | 'mese' | 'siyah' | 'beyaz';
 
 export type WearRecord = { date: string; itemIds: string[] };
 
-export type Occasion = 'casual' | 'office' | 'evening' | 'summer';
+export type Occasion = 'casual' | 'office' | 'evening' | 'party' | 'formal' | 'date' | 'sport' | 'summer';
 
 export type Weather = {
   tempC: number;

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { categoryOf } from '@/lib/garments';
 import { SAMPLE_WARDROBE } from '@/lib/sample-wardrobe';
 import type { DayForecast, Item, Profile, WearRecord, Weather } from '@/lib/types';
 import { fetchWeather, SAMPLE_WEATHER, sampleForecast } from '@/lib/weather';
@@ -19,7 +20,7 @@ type Persisted = {
 const DEFAULT_PROFILE: Profile = {
   heightCm: 168,
   weightKg: 62,
-  shape: 'kum',
+  gender: 'kadin',
   tone: 'sicak',
   styles: ['klasik', 'minimal'],
   closetMaterial: 'ceviz',
@@ -37,6 +38,10 @@ type Store = Persisted & {
   markWorn: (itemIds: string[]) => void;
   giveFeedback: (key: string, liked: boolean) => void;
   resetAll: () => void;
+  /** Mankende denenen parçalar (kaydedilmez) */
+  tryOn: string[];
+  toggleTryOn: (id: string) => void;
+  clearTryOn: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -89,9 +94,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const resetAll = useCallback(() => setData(INITIAL), []);
 
+  const [tryOn, setTryOn] = useState<string[]>([]);
+  const toggleTryOn = useCallback(
+    (id: string) =>
+      setTryOn((cur) => {
+        if (cur.includes(id)) return cur.filter((x) => x !== id);
+        const kindOf = (x: string) => data.items.find((i) => i.id === x)?.kind;
+        const it = data.items.find((i) => i.id === id);
+        if (!it) return cur;
+        const cat = categoryOf(it.kind);
+        // Aynı kategoriden tek parça giyilir (aksesuarlar hariç: onlardan aynı türden tek)
+        const keep = cur.filter((x) => {
+          const k = kindOf(x);
+          if (!k) return false;
+          return cat === 'accessory' ? k !== it.kind : categoryOf(k) !== cat;
+        });
+        return [...keep, id];
+      }),
+    [data.items]
+  );
+  const clearTryOn = useCallback(() => setTryOn([]), []);
+
   const value = useMemo<Store>(
-    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll }),
-    [data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll]
+    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn }),
+    [data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

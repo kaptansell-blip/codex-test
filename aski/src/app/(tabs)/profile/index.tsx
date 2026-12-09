@@ -4,17 +4,14 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Mannequin } from '@/components/mannequin';
-import { Button, Card, Chip, Screen, T, tap } from '@/components/ui';
-import type { BodyShape, SkinTone } from '@/lib/types';
+import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
+import type { Gender, SkinTone } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
-const SHAPES: { id: BodyShape; label: string }[] = [
-  { id: 'dik', label: 'Dikdörtgen' },
-  { id: 'kum', label: 'Kum saati' },
-  { id: 'armut', label: 'Armut' },
-  { id: 'elma', label: 'Elma' },
-  { id: 'ters', label: 'Ters üçgen' },
+const GENDERS: { id: Gender; label: string }[] = [
+  { id: 'kadin', label: 'Kadın' },
+  { id: 'erkek', label: 'Erkek' },
 ];
 
 const TONES: { id: SkinTone; label: string; a: string; b: string }[] = [
@@ -34,11 +31,11 @@ export default function Profile() {
 
   return (
     <Screen>
-      <T variant="caption">Boyunu, kilonu ve vücut tipini seç; manken sana benzesin, kombinleri onun üstünde gör.</T>
+      <T variant="caption">Boyunu, kilonu ve manken tipini (kadın/erkek) seç; manken sana benzesin, kombinleri onun üstünde gör.</T>
 
       <Card style={{ flexDirection: 'row', gap: Space.md }}>
         <View style={[styles.stage, { backgroundColor: p.stage }]}>
-          <Mannequin heightCm={h} weightKg={w} shape={profile.shape} tone={profile.tone} height={280} />
+          <Mannequin heightCm={h} weightKg={w} gender={profile.gender} tone={profile.tone} height={280} />
         </View>
         <View style={{ flex: 1, justifyContent: 'center', gap: Space.lg }}>
           <View>
@@ -77,12 +74,12 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <T variant="label">Vücut tipi</T>
-        <View style={styles.wrap}>
-          {SHAPES.map((s) => (
-            <Chip key={s.id} label={s.label} selected={profile.shape === s.id} onPress={() => updateProfile({ shape: s.id })} />
-          ))}
-        </View>
+        <T variant="label">Manken</T>
+        <Segmented
+          values={GENDERS.map((g) => g.label)}
+          index={Math.max(0, GENDERS.findIndex((g) => g.id === profile.gender))}
+          onChange={(i) => updateProfile({ gender: GENDERS[i].id })}
+        />
 
         <T variant="label">Ten alt tonu</T>
         <View style={{ flexDirection: 'row', gap: Space.sm }}>

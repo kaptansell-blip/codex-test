@@ -1,50 +1,83 @@
-import { Link, Stack } from 'expo-router';
+/**
+ * Gardırop: ahşap görünümlü, bölmeli bir dolap.
+ * Her bölme yatay kayar, böylece yüzlerce parça olsa da düzenli kalır.
+ * Üstteki arama tüm bölmeleri süzer; "Liste" görünümü klasik ızgarayı gösterir.
+ */
+import { LinearGradient } from 'expo-linear-gradient';
+import { Link, router, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
-import { Mannequin } from '@/components/mannequin';
 import { Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
-import { hexOf, lightness } from '@/lib/colors';
-import { CATEGORY_LABELS, CATEGORY_ORDER, categoryOf } from '@/lib/garments';
-import { lookFromItems } from '@/lib/stylist';
+import { colorInfo, hexOf, lightness } from '@/lib/colors';
+import { CATEGORY_LABELS, CATEGORY_ORDER, categoryOf, kindLabel } from '@/lib/garments';
 import type { Category, ClosetMaterial, Item } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
-const MATERIALS: { id: ClosetMaterial; label: string; frame: string; inner: string }[] = [
-  { id: 'ceviz', label: 'Ceviz', frame: '#7B5B43', inner: '#EADFD2' },
-  { id: 'mese', label: 'Açık meşe', frame: '#C9AE88', inner: '#F5EEE3' },
-  { id: 'siyah', label: 'Mat siyah', frame: '#2F2E2C', inner: '#E9E6E1' },
-  { id: 'beyaz', label: 'Beyaz lake', frame: '#DCD6CC', inner: '#FAF8F5' },
+type Material = { id: ClosetMaterial; label: string; wood: [string, string, string]; inner: [string, string]; ink: string };
+
+const MATERIALS: Material[] = [
+  { id: 'ceviz', label: 'Ceviz', wood: ['#8A6A50', '#6E4F38', '#5A3F2C'], inner: ['#F1E8DD', '#E2D4C3'], ink: '#4A3A2C' },
+  { id: 'mese', label: 'Açık meşe', wood: ['#D8C09C', '#C4A67D', '#B0916A'], inner: ['#F8F2E8', '#ECE1CF'], ink: '#5C4A33' },
+  { id: 'siyah', label: 'Mat siyah', wood: ['#3B3A38', '#2C2B29', '#201F1E'], inner: ['#EEEBE6', '#DCD7CF'], ink: '#3A3836' },
+  { id: 'beyaz', label: 'Beyaz lake', wood: ['#F1EDE6', '#E1DBD1', '#D2CABD'], inner: ['#FCFBF8', '#F0ECE5'], ink: '#5E574D' },
 ];
+
+type Section = {
+  id: string;
+  label: string;
+  icon: 'hanger' | 'square.stack.3d.up' | 'shoe' | 'bag' | 'sparkles';
+  style: 'hang' | 'shelf' | 'drawer';
+  addCategory: Category;
+  match: (it: Item) => boolean;
+};
+
+const SECTIONS: Section[] = [
+  { id: 'outer', label: 'Dış giyim', icon: 'hanger', style: 'hang', addCategory: 'outer', match: (i) => categoryOf(i.kind) === 'outer' },
+  { id: 'top', label: 'Üstler', icon: 'hanger', style: 'hang', addCategory: 'top', match: (i) => categoryOf(i.kind) === 'top' },
+  { id: 'bottom', label: 'Altlar', icon: 'square.stack.3d.up', style: 'shelf', addCategory: 'bottom', match: (i) => categoryOf(i.kind) === 'bottom' },
+  { id: 'shoes', label: 'Ayakkabılık', icon: 'shoe', style: 'shelf', addCategory: 'shoes', match: (i) => categoryOf(i.kind) === 'shoes' },
+  { id: 'bags', label: 'Çanta ve şapka', icon: 'bag', style: 'shelf', addCategory: 'accessory', match: (i) => i.kind === 'bag' || i.kind === 'hat' },
+  {
+    id: 'drawer',
+    label: 'Takı ve kemer çekmecesi',
+    icon: 'sparkles',
+    style: 'drawer',
+    addCategory: 'belt',
+    match: (i) => ['earring', 'necklace', 'watch', 'belt'].includes(i.kind),
+  },
+];
+
+const fold = (s: string) =>
+  s
+    .toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c');
 
 export default function Wardrobe() {
   const p = usePalette();
-  const { items, profile, history, updateProfile, removeItem } = useStore();
+  const { items, profile, history, updateProfile, removeItem, tryOn, toggleTryOn } = useStore();
+  const [view, setView] = useState(0);
   const [sortByColor, setSortByColor] = useState(0);
   const [filter, setFilter] = useState<Category | 'all'>('all');
-  const [trying, setTrying] = useState<string[]>([]);
+  const [query, setQuery] = useState('');
 
   const material = MATERIALS.find((m) => m.id === profile.closetMaterial) ?? MATERIALS[0];
-  const sort = (list: Item[]) =>
-    sortByColor ? [...list].sort((a, b) => lightness(hexOf(b.color)) - lightness(hexOf(a.color))) : list;
-  const hanging = sort(items.filter((i) => ['outer', 'top', 'bottom'].includes(categoryOf(i.kind))));
-  const shelf = sort(items.filter((i) => categoryOf(i.kind) === 'shoes' || i.kind === 'bag' || i.kind === 'hat'));
-  const drawer = items.filter((i) => ['earring', 'necklace', 'watch', 'belt'].includes(i.kind));
 
-  const toggle = (it: Item) => {
-    tap();
-    setTrying((cur) => {
-      if (cur.includes(it.id)) return cur.filter((x) => x !== it.id);
-      const cat = categoryOf(it.kind);
-      const keep = cat === 'accessory' ? cur : cur.filter((x) => categoryOf(items.find((i) => i.id === x)!.kind) !== cat);
-      return [...keep, it.id];
-    });
-  };
-  const tryingItems = items.filter((i) => trying.includes(i.id));
-  const look = lookFromItems(tryingItems);
+  const visible = useMemo(() => {
+    const q = fold(query.trim());
+    const list = q
+      ? items.filter((i) => fold(`${i.name} ${kindLabel(i.kind)} ${colorInfo(i.color).name}`).includes(q))
+      : items;
+    return sortByColor ? [...list].sort((a, b) => lightness(hexOf(b.color)) - lightness(hexOf(a.color))) : list;
+  }, [items, query, sortByColor]);
 
   const unworn = useMemo(() => {
     const since = new Date();
@@ -53,94 +86,202 @@ export default function Wardrobe() {
     return items.filter((i) => !wornIds.has(i.id)).length;
   }, [items, history]);
 
-  const counts = CATEGORY_ORDER.map((c) => ({ c, n: items.filter((i) => categoryOf(i.kind) === c).length }));
-  const grid = filter === 'all' ? items : items.filter((i) => categoryOf(i.kind) === filter);
-
-  const slot = (it: Item, size: number) => {
-    const on = trying.includes(it.id);
-    return (
-      <Pressable
-        key={it.id}
-        accessibilityRole="button"
-        accessibilityLabel={`${it.name}, mankende dene`}
-        accessibilityState={{ selected: on }}
-        onPress={() => toggle(it)}
-        style={[styles.slot, { borderColor: on ? p.accent : 'transparent', backgroundColor: on ? 'rgba(255,255,255,0.7)' : 'transparent' }]}>
-        <GarmentIcon item={it} size={size} />
-      </Pressable>
-    );
+  const toggle = (it: Item) => {
+    tap();
+    toggleTryOn(it.id);
   };
+  const askDelete = (it: Item) =>
+    Alert.alert(it.name, 'Bu parçayı gardırobundan silmek istiyor musun?', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Sil', style: 'destructive', onPress: () => removeItem(it.id) },
+    ]);
+  const addTo = (category?: Category) =>
+    router.push(category ? { pathname: '/add-item', params: { category } } : '/add-item');
+
+  const counts = CATEGORY_ORDER.map((c) => ({ c, n: visible.filter((i) => categoryOf(i.kind) === c).length }));
+  const grid = filter === 'all' ? visible : visible.filter((i) => categoryOf(i.kind) === filter);
 
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Link href="/add-item" asChild>
-              <Pressable accessibilityRole="button" accessibilityLabel="Parça ekle" hitSlop={10}>
-                <SymbolView name="plus" size={22} tintColor={p.accent} weight="semibold" />
-              </Pressable>
-            </Link>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+              {tryOn.length > 0 && (
+                <Link href="/try-on" asChild>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Mankende gör, ${tryOn.length} parça`} hitSlop={10}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                      <SymbolView name="figure.stand" size={22} tintColor={p.accent} />
+                      <Text style={{ color: p.accent, fontWeight: '700', fontSize: 15 }}>{tryOn.length}</Text>
+                    </View>
+                  </Pressable>
+                </Link>
+              )}
+              <Link href="/add-item" asChild>
+                <Pressable accessibilityRole="button" accessibilityLabel="Parça ekle" hitSlop={10}>
+                  <SymbolView name="plus" size={22} tintColor={p.accent} weight="semibold" />
+                </Pressable>
+              </Link>
+            </View>
           ),
         }}
       />
       <Screen>
-        <T variant="caption">{items.length} parça</T>
-
-        <View style={[styles.closet, { backgroundColor: material.frame }]}>
-          <View style={[styles.closetInner, { backgroundColor: material.inner }]}>
-            <View style={styles.rod} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, paddingHorizontal: 4 }}>
-              {hanging.map((it) => (
-                <View key={it.id} style={{ alignItems: 'center' }}>
-                  <SymbolView name="hanger" size={22} tintColor="#8C847A" />
-                  {slot(it, 56)}
-                </View>
-              ))}
-            </ScrollView>
-            <View style={[styles.shelfBar, { backgroundColor: material.frame }]} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
-              {shelf.map((it) => slot(it, 46))}
-            </ScrollView>
-            <View style={[styles.shelfBar, { backgroundColor: material.frame }]} />
-            <View style={styles.drawer}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: '#4A4540' }}>Çekmece</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 2 }}>
-                {drawer.map((it) => slot(it, 34))}
-              </ScrollView>
-            </View>
+        {/* Büyük, kaçırılmayacak ekleme düğmesi */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Kıyafet ekle"
+          onPress={() => {
+            tap();
+            addTo();
+          }}
+          style={({ pressed }) => [styles.addHero, { backgroundColor: p.accent, opacity: pressed ? 0.85 : 1 }]}>
+          <View style={styles.addIcon}>
+            <SymbolView name="camera.fill" size={22} tintColor={p.accent} />
           </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: p.onAccent, fontSize: 17, fontWeight: '700' }}>Kıyafet ekle</Text>
+            <Text style={{ color: p.onAccent, opacity: 0.85, fontSize: 13 }}>Fotoğrafını çek ya da galeriden seç</Text>
+          </View>
+          <SymbolView name="chevron.right" size={16} tintColor={p.onAccent} weight="semibold" />
+        </Pressable>
+
+        <View style={[styles.search, { backgroundColor: p.card, borderColor: p.separator }]}>
+          <SymbolView name="magnifyingglass" size={17} tintColor={p.textSecondary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={`${items.length} parça içinde ara (ör. siyah, gömlek)`}
+            placeholderTextColor={p.textSecondary}
+            style={{ flex: 1, color: p.text, fontSize: 16 }}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+            accessibilityLabel="Gardıropta ara"
+          />
         </View>
 
-        <Card style={{ flexDirection: 'row', gap: Space.md }}>
-          <View style={[styles.miniStage, { backgroundColor: p.stage }]}>
-            <Mannequin
-              heightCm={profile.heightCm}
-              weightKg={profile.weightKg}
-              shape={profile.shape}
-              tone={profile.tone}
-              look={look}
-              height={230}
-            />
-          </View>
-          <View style={{ flex: 1, gap: Space.sm }}>
-            <T variant="headline">Mankende dene</T>
-            <T variant="caption">Dolaptaki bir parçaya dokun, mankene giysin. Tekrar dokun, çıkarsın.</T>
-            {tryingItems.map((it) => (
-              <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={[styles.dot, { backgroundColor: hexOf(it.color), borderColor: p.border }]} />
-                <T variant="callout" numberOfLines={1} style={{ flex: 1 }}>
-                  {it.name}
-                </T>
-              </View>
-            ))}
-            {tryingItems.length > 0 && (
-              <Pressable accessibilityRole="button" onPress={() => setTrying([])} hitSlop={8}>
-                <Text style={{ color: p.accent, fontWeight: '600', fontSize: 14 }}>Mankeni soy</Text>
-              </Pressable>
+        <Segmented values={['Dolap', 'Liste']} index={view} onChange={setView} />
+
+        {tryOn.length > 0 && (
+          <Link href="/try-on" asChild>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.tryBar, { backgroundColor: p.inverse, opacity: pressed ? 0.85 : 1 }]}>
+              <SymbolView name="figure.stand" size={20} tintColor={p.onInverse} />
+              <Text style={{ color: p.onInverse, fontWeight: '700', fontSize: 15, flex: 1 }}>
+                Mankende gör ({tryOn.length} parça)
+              </Text>
+              <SymbolView name="chevron.right" size={14} tintColor={p.onInverse} weight="semibold" />
+            </Pressable>
+          </Link>
+        )}
+
+        {view === 0 ? (
+          <LinearGradient colors={material.wood} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.closet}>
+            {/* Tepe pervazı */}
+            <View style={[styles.crown, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
+            {SECTIONS.map((sec) => {
+              const list = visible.filter(sec.match);
+              if (query && !list.length) return null;
+              return (
+                <LinearGradient key={sec.id} colors={material.inner} style={styles.bay}>
+                  <View style={styles.bayHead}>
+                    <SymbolView name={sec.icon} size={14} tintColor={material.ink} />
+                    <Text style={[styles.bayTitle, { color: material.ink }]}>{sec.label}</Text>
+                    <Text style={{ color: material.ink, opacity: 0.6, fontSize: 12, fontWeight: '600' }}>{list.length}</Text>
+                  </View>
+                  {sec.style === 'hang' && <View style={styles.rod} />}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: sec.style === 'hang' ? 2 : 8, paddingHorizontal: 2, alignItems: 'flex-end' }}>
+                    {list.map((it) => (
+                      <Slot
+                        key={it.id}
+                        item={it}
+                        hang={sec.style === 'hang'}
+                        size={sec.style === 'drawer' ? 40 : sec.style === 'hang' ? 62 : 54}
+                        on={tryOn.includes(it.id)}
+                        onPress={() => toggle(it)}
+                        onLongPress={() => askDelete(it)}
+                      />
+                    ))}
+                    {!query && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${sec.label} bölmesine ekle`}
+                        onPress={() => {
+                          tap();
+                          addTo(sec.addCategory);
+                        }}
+                        style={[styles.addTile, { borderColor: material.ink, marginTop: sec.style === 'hang' ? 24 : 0 }]}>
+                        <SymbolView name="plus" size={18} tintColor={material.ink} />
+                        <Text style={{ color: material.ink, fontSize: 11, fontWeight: '600' }}>Ekle</Text>
+                      </Pressable>
+                    )}
+                  </ScrollView>
+                  {sec.style !== 'hang' && <View style={[styles.shelfLip, { backgroundColor: material.wood[2] }]} />}
+                </LinearGradient>
+              );
+            })}
+            {query && !visible.length && (
+              <Text style={{ color: '#fff', textAlign: 'center', padding: Space.lg, fontWeight: '600' }}>
+                “{query}” ile eşleşen parça yok.
+              </Text>
             )}
+          </LinearGradient>
+        ) : (
+          <View style={{ gap: Space.sm }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.sm }}>
+              <Chip label={`Tümü ${visible.length}`} selected={filter === 'all'} onPress={() => setFilter('all')} />
+              {counts
+                .filter((x) => x.n > 0)
+                .map(({ c, n }) => (
+                  <Chip key={c} label={`${CATEGORY_LABELS[c]} ${n}`} selected={filter === c} onPress={() => setFilter(c)} />
+                ))}
+            </ScrollView>
+            <View style={styles.grid}>
+              {grid.map((it) => {
+                const on = tryOn.includes(it.id);
+                return (
+                  <Pressable
+                    key={it.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={it.name}
+                    accessibilityState={{ selected: on }}
+                    accessibilityHint="Mankende denemek için dokun, silmek için basılı tut"
+                    onPress={() => toggle(it)}
+                    onLongPress={() => askDelete(it)}
+                    style={({ pressed }) => [
+                      styles.cell,
+                      { backgroundColor: p.card, borderColor: on ? p.accent : 'transparent', opacity: pressed ? 0.7 : 1 },
+                    ]}>
+                    <GarmentIcon item={it} size={54} />
+                    <Text style={{ color: p.text, fontSize: 12, fontWeight: '600', textAlign: 'center' }} numberOfLines={2}>
+                      {it.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </Card>
+        )}
+
+        <T variant="caption">Dokun: mankende dene · Basılı tut: sil</T>
+
+        {unworn > 0 && (
+          <Card style={{ backgroundColor: p.accentSoft, flexDirection: 'row', gap: Space.md }}>
+            <SymbolView name="sparkles" size={22} tintColor={p.accent} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="headline" style={{ color: p.accentText }}>
+                {unworn} parçayı son 30 günde hiç giymedin
+              </T>
+              <T variant="caption" style={{ color: p.accentText }}>
+                Kombin önerirken bunlara da yer açacağım.
+              </T>
+            </View>
+          </Card>
+        )}
 
         <Card>
           <T variant="headline">Dolabını özelleştir</T>
@@ -158,7 +299,7 @@ export default function Wardrobe() {
                     updateProfile({ closetMaterial: m.id });
                   }}
                   style={[styles.material, { borderColor: on ? p.inverse : p.separator, backgroundColor: p.card }]}>
-                  <View style={[styles.swatch, { backgroundColor: m.frame }]} />
+                  <LinearGradient colors={m.wood} style={styles.swatch} />
                   <Text style={{ fontSize: 11, fontWeight: '600', color: p.text }} numberOfLines={1}>
                     {m.label}
                   </Text>
@@ -167,86 +308,130 @@ export default function Wardrobe() {
             })}
           </View>
           <T variant="label">Sırala</T>
-          <Segmented values={['Türe göre', 'Renge göre']} index={sortByColor} onChange={setSortByColor} />
+          <Segmented values={['Eklenme sırası', 'Renge göre']} index={sortByColor} onChange={setSortByColor} />
         </Card>
-
-        {unworn > 0 && (
-          <Card style={{ backgroundColor: p.accentSoft, flexDirection: 'row', gap: Space.md }}>
-            <SymbolView name="sparkles" size={22} tintColor={p.accent} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <T variant="headline" style={{ color: p.accentText }}>
-                {unworn} parçayı son 30 günde hiç giymedin
-              </T>
-              <T variant="caption" style={{ color: p.accentText }}>
-                Kombin önerirken bunlara da yer açacağım.
-              </T>
-            </View>
-          </Card>
-        )}
-
-        <View style={{ gap: Space.sm }}>
-          <T variant="headline">Tüm parçalar</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.sm }}>
-            <Chip label={`Tümü ${items.length}`} selected={filter === 'all'} onPress={() => setFilter('all')} />
-            {counts
-              .filter((x) => x.n > 0)
-              .map(({ c, n }) => (
-                <Chip key={c} label={`${CATEGORY_LABELS[c]} ${n}`} selected={filter === c} onPress={() => setFilter(c)} />
-              ))}
-          </ScrollView>
-          <View style={styles.grid}>
-            {grid.map((it) => (
-              <Pressable
-                key={it.id}
-                accessibilityRole="button"
-                accessibilityLabel={it.name}
-                accessibilityHint="Mankende denemek için dokun, silmek için basılı tut"
-                onPress={() => toggle(it)}
-                onLongPress={() =>
-                  Alert.alert(it.name, 'Bu parçayı gardırobundan silmek istiyor musun?', [
-                    { text: 'Vazgeç', style: 'cancel' },
-                    { text: 'Sil', style: 'destructive', onPress: () => removeItem(it.id) },
-                  ])
-                }
-                style={({ pressed }) => [styles.cell, { backgroundColor: p.card, opacity: pressed ? 0.7 : 1 }]}>
-                <GarmentIcon item={it} size={54} />
-                <Text style={{ color: p.text, fontSize: 12, fontWeight: '600', textAlign: 'center' }} numberOfLines={2}>
-                  {it.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
       </Screen>
     </>
   );
 }
 
+function Slot({
+  item,
+  hang,
+  size,
+  on,
+  onPress,
+  onLongPress,
+}: {
+  item: Item;
+  hang: boolean;
+  size: number;
+  on: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+}) {
+  const p = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, mankende dene`}
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={{ alignItems: 'center' }}>
+      {hang && <SymbolView name="hanger" size={24} tintColor="#8C847A" style={{ marginBottom: -4 }} />}
+      <View
+        style={[
+          styles.slot,
+          {
+            borderColor: on ? p.accent : 'transparent',
+            backgroundColor: on ? 'rgba(255,255,255,0.85)' : 'transparent',
+          },
+        ]}>
+        <GarmentIcon item={item} size={size} />
+        {on && (
+          <View style={[styles.check, { backgroundColor: p.accent }]}>
+            <SymbolView name="checkmark" size={10} tintColor={p.onAccent} weight="bold" />
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  closet: { borderRadius: Radius.lg, padding: 10, borderCurve: 'continuous' },
-  closetInner: { borderRadius: 10, padding: 10, gap: 8 },
-  rod: { height: 4, borderRadius: 2, backgroundColor: '#9A9289', marginHorizontal: 6, marginBottom: -6 },
-  shelfBar: { height: 6, borderRadius: 2 },
-  drawer: {
+  addHero: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    gap: Space.md,
+    padding: Space.md,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
   },
-  slot: { borderRadius: 12, borderWidth: 2, padding: 2 },
-  miniStage: {
-    width: 130,
-    height: 250,
-    borderRadius: Radius.md,
+  addIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  search: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 4,
-    overflow: 'hidden',
+    gap: Space.sm,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    borderCurve: 'continuous',
   },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
+  tryBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    paddingHorizontal: Space.md,
+    minHeight: 48,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+  },
+  closet: {
+    borderRadius: Radius.lg,
+    padding: 10,
+    gap: 8,
+    borderCurve: 'continuous',
+    boxShadow: '0 8px 20px rgba(0,0,0,0.18)',
+  },
+  crown: { height: 6, borderRadius: 3, marginHorizontal: 20, marginBottom: 2 },
+  bay: {
+    borderRadius: 8,
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    paddingBottom: 0,
+    gap: 4,
+    overflow: 'hidden',
+    boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.18)',
+  },
+  bayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bayTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.3, flex: 1, textTransform: 'uppercase' },
+  rod: { height: 4, borderRadius: 2, backgroundColor: '#A8A097', marginHorizontal: 2, marginBottom: -14, marginTop: 4 },
+  shelfLip: { height: 6, marginHorizontal: -8, marginTop: 4 },
+  slot: { borderRadius: 12, borderWidth: 2, padding: 2, marginBottom: 8 },
+  check: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addTile: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    marginBottom: 10,
+    opacity: 0.7,
+  },
   material: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 12, borderWidth: 2 },
   swatch: { width: 28, height: 28, borderRadius: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
@@ -257,6 +442,7 @@ const styles = StyleSheet.create({
     paddingVertical: Space.md,
     paddingHorizontal: 6,
     borderRadius: Radius.md,
+    borderWidth: 2,
     borderCurve: 'continuous',
   },
 });

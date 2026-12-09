@@ -13,14 +13,27 @@
  *
  * Her kural tetiklendiğinde kullanıcıya gösterilen bir gerekçe üretir.
  */
-import { colorInfo, hexOf, hueDistance, lightness } from './colors';
+import { COLORS, colorInfo, hexOf, hueDistance, lightness } from './colors';
 import { categoryOf } from './garments';
 import type { Item, Look, Occasion, Profile, WearRecord, Weather } from './types';
 
 export type Request = {
   occasion: Occasion;
   wantsLong: boolean;
+  /** İstenen renk aileleri (ör. "siyah bir şey") */
+  colors: string[];
+  palette?: 'dark' | 'light' | 'colorful';
+  comfy: boolean;
+  dressy: boolean;
+  /** Kullanıcıya "şunu anladım" diye gösterilen etiketler */
+  understood: string[];
+  /** Metinden hiçbir şey anlaşılamadıysa true */
+  unclear: boolean;
 };
+
+export function simpleRequest(occasion: Occasion): Request {
+  return { occasion, wantsLong: false, colors: [], comfy: false, dressy: false, understood: [], unclear: false };
+}
 
 export type Outfit = {
   key: string;
@@ -40,27 +53,104 @@ const OCCASION_TITLES: Record<Occasion, string> = {
   casual: 'Rahat şıklık',
   office: 'Toplantıya hazır',
   evening: 'Akşam şıklığı',
+  party: 'Gece için hazır',
+  formal: 'Davet şıklığı',
+  date: 'Randevu şıklığı',
+  sport: 'Spora hazır',
   summer: 'Yaz esintisi',
 };
 
 export const OCCASION_LABELS: Record<Occasion, string> = {
   casual: 'Günlük',
   office: 'Ofis',
-  evening: 'Akşam',
+  evening: 'Akşam yemeği',
+  party: 'Gece / kulüp',
+  formal: 'Düğün / davet',
+  date: 'Randevu',
+  sport: 'Spor',
   summer: 'Yazlık',
 };
 
-const TARGET_FORMALITY: Record<Occasion, number> = { casual: 1.4, office: 2.7, evening: 2.6, summer: 1.3 };
+const TARGET_FORMALITY: Record<Occasion, number> = {
+  casual: 1.4,
+  office: 2.7,
+  evening: 2.6,
+  party: 2.0,
+  formal: 3,
+  date: 2.3,
+  sport: 1,
+  summer: 1.3,
+};
+
+/** Türkçe karakterleri sadeleştirir: "Düğün" → "dugun" (klavyesi Türkçe olmayanlar için) */
+function plain(text: string): string {
+  return text
+    .toLocaleLowerCase('tr')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u');
+}
+
+/** Sırası önemli: daha özel ortamlar önce denenir. */
+const OCCASION_WORDS: [Occasion, RegExp][] = [
+  ['party', /(club|klub|kulup|kulub|parti|party|disko|disco|gece hayat|eglence|dans|\bbar\b|konser|festival|rave|after)/],
+  ['formal', /(dugun|nisan|nikah|gala|davet|resepsiyon|mezuniyet|balo|wedding|kina|cenaze|bayram)/],
+  ['date', /(randevu|\bdate\b|sevgili|romantik|ilk bulusma|flort)/],
+  ['sport', /(spor|\bgym\b|fitness|kosu|yuruyus|antrenman|pilates|yoga|\brun\b|bisiklet|tenis|futbol|hali saha|dag|kamp)/],
+  ['office', /(\bis\b|\bise\b|\biste\b|isyeri|toplanti|ofis|office|sunum|mulakat|gorusme|meeting|\bwork\b|interview|sirket|patron|musteri|okul|universite|ders)/],
+  ['evening', /(aksam|yemek|restoran|dinner|gece|tiyatro|opera)/],
+  ['summer', /(yaz|plaj|beach|deniz|tatil|havuz|keten|sicak|tropik)/],
+  ['casual', /(rahat|gunluk|gezme|kahve|alisveris|\bavm\b|sinema|arkadas|casual|piknik|park|brunch|kahvalti)/],
+];
 
 export function parseRequest(text: string, fallback: Occasion = 'casual'): Request {
-  const t = text.toLocaleLowerCase('tr');
-  const wantsLong = /(uzun|kapal|dekolte|bol kesim)/.test(t);
+  const lower = text.toLocaleLowerCase('tr');
+  const t = plain(text);
+  const understood: string[] = [];
+
   let occasion: Occasion = fallback;
-  if (/(akşam|yemek|davet|randevu|düğün|gece)/.test(t)) occasion = 'evening';
-  else if (/(iş|toplant|ofis|resmi|sunum|mülakat|görüşme)/.test(t)) occasion = 'office';
-  else if (/(yaz|hafif|ferah|keten|plaj|tatil)/.test(t)) occasion = 'summer';
-  else if (/(rahat|günlük|spor|gezme|kahve)/.test(t)) occasion = 'casual';
-  return { occasion, wantsLong };
+  let found = false;
+  for (const [o, re] of OCCASION_WORDS) {
+    if (re.test(t)) {
+      occasion = o;
+      found = true;
+      break;
+    }
+  }
+  if (found) understood.push(OCCASION_LABELS[occasion]);
+
+  const wantsLong = /(uzun|kapali|dekoltesiz|bol kesim|mini olmasin|kisa olmasin)/.test(t);
+  if (wantsLong) understood.push('Uzun kesim');
+
+  const comfy = /(rahat|comfortable|salas|bol|yumusak)/.test(t);
+  if (comfy) understood.push('Rahat');
+  // "şık" sadeleştirilince başka bir kelimeye dönüştüğü için Türkçe haliyle aranır
+  const dressy = /(şık|zarif|elegant|havalı|gösterişli|iddialı|dikkat çek)/.test(lower) || /(havali|gosterisli|iddiali|dikkat cek)/.test(t);
+  if (dressy) understood.push('Şık');
+
+  let palette: Request['palette'];
+  if (/(koyu|karanlik|dark|siyah agirlik)/.test(t)) palette = 'dark';
+  else if (/(acik renk|pastel|light|aydinlik)/.test(t)) palette = 'light';
+  else if (/(renkli|canli|neseli|colorful|cicek)/.test(t)) palette = 'colorful';
+  if (palette) understood.push(palette === 'dark' ? 'Koyu tonlar' : palette === 'light' ? 'Açık tonlar' : 'Renkli');
+
+  const colors: string[] = [];
+  for (const c of COLORS) {
+    if (c.metal) continue;
+    const name = plain(c.name);
+    // "kahve" tek başına içecek de olabilir; renk için "kahverengi / kahve rengi" aranır
+    const re = c.id === 'kahve' ? /kahve ?rengi/ : new RegExp(`(^|[^a-z])${name}`);
+    if (re.test(t) && !colors.includes(c.family)) {
+      colors.push(c.family);
+      understood.push(c.name);
+    }
+  }
+
+  const unclear = text.trim().length > 0 && understood.length === 0;
+  return { occasion, wantsLong, colors, palette, comfy, dressy, understood, unclear };
 }
 
 type Ctx = {
@@ -116,7 +206,8 @@ function scoreBase(top: Item, bottom: Item, shoes: Item, outer: Item | undefined
   }
 
   // --- Resmiyet ---
-  const target = TARGET_FORMALITY[ctx.request.occasion];
+  const occ = ctx.request.occasion;
+  const target = Math.max(1, Math.min(3, TARGET_FORMALITY[occ] + (ctx.request.comfy ? -0.6 : 0) + (ctx.request.dressy ? 0.5 : 0)));
   const core = [top, bottom, shoes, ...(outer ? [outer] : [])];
   const avg = core.reduce((s, p) => s + p.formality, 0) / core.length;
   score -= Math.abs(avg - target) * 2;
@@ -158,15 +249,89 @@ function scoreBase(top: Item, bottom: Item, shoes: Item, outer: Item | undefined
   }
   if (ctx.weather.rainy && shoes.color === 'beyaz') score -= 0.8;
 
+  const avgL = (lTop + lBottom + lightness(hexOf(shoes.color))) / 3;
+
   // --- Akşam: koyu tonlar ---
   if (ctx.request.occasion === 'evening') {
-    const avgL = (lTop + lBottom + lightness(hexOf(shoes.color))) / 3;
     if (avgL < 0.35) {
       score += 1.2;
       reasons.push({ w: 1.15, text: 'Koyu tonlar akşam ışığında daha şık ve derin durur.' });
     }
     if (shoes.kind === 'boots') score -= 0.7;
   }
+
+  // --- Gece / kulüp ---
+  if (occ === 'party') {
+    if (avgL < 0.35) {
+      score += 1.3;
+      reasons.push({ w: 1.3, text: 'Gece ortamında koyu tonlar ve tek bir canlı vurgu en iyi sonucu verir.' });
+    }
+    if (uniqueAccentFamilies.size === 1) score += 0.5;
+    if (outer && outer.kind === 'jacket' && outer.formality <= 2 && ['brown', 'black'].includes(colorInfo(outer.color).family)) {
+      score += 0.9;
+      reasons.push({ w: 1.2, text: `${outer.name} gece havasına cool bir dokunuş katıyor.` });
+    }
+    if (top.kind === 'sweater' && top.warmth >= 3) score -= 1;
+  }
+
+  // --- Düğün / davet ---
+  if (occ === 'formal') {
+    if (top.kind === 'tshirt') score -= 3;
+    if (shoes.formality < 2) score -= 3;
+    if (outer && outer.formality >= 3) {
+      score += 0.8;
+      reasons.push({ w: 1.1, text: `${outer.name} davette kombini tamamlayan şık bir katman.` });
+    }
+  }
+
+  // --- Randevu ---
+  if (occ === 'date' && uniqueAccentFamilies.size === 1) {
+    score += 0.6;
+    reasons.push({ w: 1.25, text: 'Tek bir renk vurgusu randevuda dikkat çeker ama abartılı durmaz.' });
+  }
+
+  // --- Spor ---
+  if (occ === 'sport') {
+    if (shoes.formality > 1 || shoes.kind === 'boots') score -= 4;
+    if (top.kind === 'tshirt') {
+      score += 1;
+      reasons.push({ w: 1.3, text: 'Spor için nefes alan bir tişört ve sneaker.' });
+    } else score -= 1.5;
+    if (outer && outer.formality > 1) score -= 2;
+    if (bottom.formality > 1) score -= 1.5;
+    const sportyCount = core.filter((p) => p.sporty).length;
+    score += sportyCount * 1.2;
+    if (bottom.sporty) reasons.push({ w: 1.25, text: `${bottom.name} hareket etmeni kolaylaştırır.` });
+  } else {
+    // Spor parçalar spor dışı ortamlarda pek önerilmez
+    score -= core.filter((p) => p.sporty && p.kind !== 'shoes' && p.kind !== 'tshirt').length * 1.5;
+  }
+
+  // --- Renk istekleri ---
+  for (const fam of ctx.request.colors) {
+    const hit = pieces.find((p) => colorInfo(p.color).family === fam);
+    if (hit) {
+      score += 1.6;
+      reasons.push({ w: 2, text: `İstediğin gibi ${colorInfo(hit.color).name.toLocaleLowerCase('tr')} renk: ${hit.name.toLocaleLowerCase('tr')}.` });
+    } else score -= 1;
+  }
+  if (ctx.request.palette === 'dark') {
+    if (avgL < 0.35) {
+      score += 1.2;
+      reasons.push({ w: 1.9, text: 'İstediğin gibi koyu tonlarda bir kombin.' });
+    } else score -= 1;
+  } else if (ctx.request.palette === 'light') {
+    if (avgL > 0.6) {
+      score += 1.2;
+      reasons.push({ w: 1.9, text: 'İstediğin gibi açık tonlarda bir kombin.' });
+    } else score -= 1;
+  } else if (ctx.request.palette === 'colorful') {
+    if (uniqueAccentFamilies.size >= 1) {
+      score += 1.2;
+      reasons.push({ w: 1.9, text: 'İstediğin gibi renkli bir dokunuş var.' });
+    } else score -= 1.2;
+  }
+  if (ctx.request.comfy && shoes.formality === 1) score += 0.5;
 
   // --- İstek: uzun ---
   if (ctx.request.wantsLong) {
@@ -198,6 +363,7 @@ function pickAccessories(accs: Item[], ctx: Ctx, formality: number): { items: It
   const preferred = ctx.profile.tone === 'sicak' ? 'gold' : ctx.profile.tone === 'soguk' ? 'silver' : undefined;
   const items: Item[] = [];
   const reasons: string[] = [];
+  if (ctx.request.occasion === 'sport') return { items, reasons };
   const jewelry = accs
     .filter((a) => a.kind === 'earring' || a.kind === 'necklace')
     .map((a) => {
@@ -268,7 +434,7 @@ export function suggestOutfits(
       for (const shoe of shoes)
         for (const outer of outerOptions) {
           const base = scoreBase(top, bottom, shoe, outer, ctx);
-          const belt = pickBelt(bottom, shoe, belts);
+          const belt = request.occasion === 'sport' ? { bonus: 0 } as ReturnType<typeof pickBelt> : pickBelt(bottom, shoe, belts);
           const reasons = [...base.reasons];
           if (belt.reason) reasons.push({ w: 1, text: belt.reason });
           const key = [top.id, bottom.id, shoe.id, outer?.id ?? '-'].join('|');
