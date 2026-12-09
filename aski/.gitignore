@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Codex ile düzeltilen kişisel kıyafet fotoğrafları
+kiyafet-ham/
+kiyafet-temiz/
