@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Button, Card, Segmented, T, tap } from '@/components/ui';
@@ -19,6 +19,7 @@ const DEFAULT_KIND: Record<Category, GarmentKind> = {
   belt: 'belt',
   accessory: 'bag',
 };
+import { CLEAN_CREDITS, cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
 
@@ -27,6 +28,11 @@ export default function AddItem() {
   const { addItem } = useStore();
   const params = useLocalSearchParams<{ category?: Category }>();
   const [photoUri, setPhotoUri] = useState<string | undefined>();
+  const [cleaned, setCleaned] = useState<string | undefined>();
+  const [useCleaned, setUseCleaned] = useState(true);
+  const [cleaning, setCleaning] = useState(false);
+  const [cleanError, setCleanError] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
   const [kind, setKind] = useState<GarmentKind>(() => (params.category && DEFAULT_KIND[params.category]) || 'sweater');
   const [color, setColor] = useState('krem');
   const [name, setName] = useState('');
@@ -45,7 +51,26 @@ export default function AddItem() {
     }
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
     const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!res.canceled) setPhotoUri(res.assets[0].uri);
+    if (!res.canceled) {
+      const uri = res.assets[0].uri;
+      setPhotoUri(uri);
+      clean(uri);
+    }
+  };
+
+  // Fotoğraf seçilir seçilmez beyaz zeminli, ütülü, askıda bir ürün fotoğrafına çevrilir.
+  const clean = async (uri: string) => {
+    setCleaned(undefined);
+    setCleanError(undefined);
+    setUseCleaned(true);
+    setCleaning(true);
+    try {
+      setCleaned(await cleanGarmentPhoto(uri));
+    } catch (e) {
+      setCleanError(e instanceof Error ? e.message : 'Fotoğraf düzeltilemedi.');
+    } finally {
+      setCleaning(false);
+    }
   };
 
   const cat = categoryOf(kind);
@@ -53,7 +78,16 @@ export default function AddItem() {
   const metalOnly = cat === 'accessory' && kind !== 'bag' && kind !== 'hat';
   const palette = metalOnly ? COLORS.filter((c) => c.metal) : COLORS.filter((c) => !c.metal || kind === 'bag');
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    let stored: string | undefined;
+    try {
+      const chosen = cleaned && useCleaned ? cleaned : photoUri;
+      stored = chosen ? await persistPhoto(chosen) : undefined;
+    } catch {
+      stored = photoUri;
+    }
     const finalName = name.trim() || `${colorInfo(color).name} ${kindLabel(kind).toLocaleLowerCase('tr')}`;
     addItem({
       id: `u-${Date.now()}`,
@@ -64,7 +98,7 @@ export default function AddItem() {
       formality: (formality + 1) as Formality,
       long: showLong ? long : false,
       sporty: sporty || undefined,
-      photoUri,
+      photoUri: stored,
       createdAt: new Date().toISOString(),
     });
     router.back();
@@ -78,11 +112,34 @@ export default function AddItem() {
       automaticallyAdjustKeyboardInsets>
       <View style={[styles.photo, { backgroundColor: p.stage }]}>
         {photoUri ? (
-          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image
+            source={{ uri: cleaned && useCleaned ? cleaned : photoUri }}
+            style={StyleSheet.absoluteFill}
+            contentFit={cleaned && useCleaned ? 'contain' : 'cover'}
+            transition={250}
+          />
         ) : (
           <GarmentIcon kind={kind} colorId={color} size={150} />
         )}
+        {cleaning && (
+          <View style={styles.overlay}>
+            <ActivityIndicator color="#fff" size="large" />
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Fotoğraf düzeltiliyor…</Text>
+            <Text style={{ color: '#fff', fontSize: 13 }}>Beyaz zemin, ütülü, askıda · ~20 sn</Text>
+          </View>
+        )}
       </View>
+      {cleaned && (
+        <Segmented values={['Düzeltilmiş', 'Orijinal']} index={useCleaned ? 0 : 1} onChange={(i) => setUseCleaned(i === 0)} />
+      )}
+      {cleanError && photoUri && (
+        <View style={{ gap: Space.xs }}>
+          <Text style={{ color: '#B3261E', fontSize: 14 }}>{cleanError}</Text>
+          <Pressable accessibilityRole="button" onPress={() => clean(photoUri)} hitSlop={8}>
+            <Text style={{ color: p.accent, fontWeight: '600', fontSize: 15 }}>Tekrar dene</Text>
+          </Pressable>
+        </View>
+      )}
       <View style={{ flexDirection: 'row', gap: Space.sm }}>
         <Button
           kind="primary"
@@ -99,7 +156,10 @@ export default function AddItem() {
           onPress={() => pick(false)}
         />
       </View>
-      <T variant="caption">Yakında: fotoğraftan türü, rengi ve kumaşı otomatik tanıyacağım. Şimdilik aşağıdan seç.</T>
+      <T variant="caption">
+        Kıyafetini nerede çektiğin fark etmez: yatakta, koltukta ya da buruşuk olsa da fotoğrafı beyaz zeminde, ütülü ve askıda
+        gösteririm ({CLEAN_CREDITS} FASHN kredisi). Türü ve rengi aşağıdan seç.
+      </T>
 
       <Card>
         <T variant="label">Tür</T>
@@ -182,7 +242,14 @@ export default function AddItem() {
         )}
       </Card>
 
-      <Button kind="accent" label="Gardıroba ekle" onPress={save} />
+      <Button
+        kind="accent"
+        label={cleaning ? 'Fotoğraf hazırlanıyor…' : saving ? 'Kaydediliyor…' : 'Gardıroba ekle'}
+        onPress={() => {
+          if (!cleaning) save();
+        }}
+        style={{ opacity: cleaning || saving ? 0.6 : 1 }}
+      />
     </ScrollView>
   );
 }
@@ -197,6 +264,17 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
   kind: {
     width: '18%',
     aspectRatio: 0.9,

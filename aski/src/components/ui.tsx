@@ -18,7 +18,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <ScrollView
       style={{ flex: 1, backgroundColor: p.background }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: Space.xl, paddingTop: Space.sm, paddingBottom: 120, gap: Space.lg }}
+      contentContainerStyle={{ padding: Space.xl, paddingTop: Space.sm, paddingBottom: 170, gap: Space.lg }}
       keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>

@@ -7,11 +7,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
 import { Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { colorInfo, hexOf, lightness } from '@/lib/colors';
+import { CLEAN_CREDITS, cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
 import { CATEGORY_LABELS, CATEGORY_ORDER, categoryOf, kindLabel } from '@/lib/garments';
 import type { Category, ClosetMaterial, Item } from '@/lib/types';
 import { useStore } from '@/state/store';
@@ -63,7 +64,8 @@ const fold = (s: string) =>
 
 export default function Wardrobe() {
   const p = usePalette();
-  const { items, profile, history, updateProfile, removeItem, tryOn, toggleTryOn } = useStore();
+  const { items, profile, history, updateProfile, removeItem, updateItem, tryOn, toggleTryOn } = useStore();
+  const [fixing, setFixing] = useState<string | null>(null);
   const [view, setView] = useState(0);
   const [sortByColor, setSortByColor] = useState(0);
   const [filter, setFilter] = useState<Category | 'all'>('all');
@@ -90,10 +92,33 @@ export default function Wardrobe() {
     tap();
     toggleTryOn(it.id);
   };
+  const fixPhoto = async (it: Item) => {
+    if (!it.photoUri) return;
+    setFixing(it.id);
+    try {
+      const clean = await cleanGarmentPhoto(it.photoUri);
+      updateItem(it.id, { photoUri: await persistPhoto(clean) });
+    } catch (e) {
+      Alert.alert('Fotoğraf düzeltilemedi', e instanceof Error ? e.message : '');
+    } finally {
+      setFixing(null);
+    }
+  };
   const askDelete = (it: Item) =>
-    Alert.alert(it.name, 'Bu parçayı gardırobundan silmek istiyor musun?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => removeItem(it.id) },
+    Alert.alert(it.name, fixing === it.id ? 'Fotoğrafı düzeltiliyor…' : undefined, [
+      ...(it.photoUri && !fixing
+        ? [{ text: `Fotoğrafı düzelt (${CLEAN_CREDITS} kredi)`, onPress: () => fixPhoto(it) }]
+        : []),
+      {
+        text: 'Sil',
+        style: 'destructive' as const,
+        onPress: () =>
+          Alert.alert(it.name, 'Bu parçayı gardırobundan silmek istiyor musun?', [
+            { text: 'Vazgeç', style: 'cancel' },
+            { text: 'Sil', style: 'destructive', onPress: () => removeItem(it.id) },
+          ]),
+      },
+      { text: 'Vazgeç', style: 'cancel' as const },
     ]);
   const addTo = (category?: Category) =>
     router.push(category ? { pathname: '/add-item', params: { category } } : '/add-item');
@@ -267,7 +292,15 @@ export default function Wardrobe() {
           </View>
         )}
 
-        <T variant="caption">Dokun: mankende dene · Basılı tut: sil</T>
+        {fixing && (
+          <View style={[styles.tryBar, { backgroundColor: p.accentSoft }]}>
+            <ActivityIndicator color={p.accent} />
+            <Text style={{ color: p.accentText, fontWeight: '600', fontSize: 14, flex: 1 }}>
+              Fotoğraf düzeltiliyor: beyaz zemin, ütülü, askıda (~20 sn)
+            </Text>
+          </View>
+        )}
+        <T variant="caption">Dokun: mankende dene · Basılı tut: fotoğrafı düzelt ya da sil</T>
 
         {unworn > 0 && (
           <Card style={{ backgroundColor: p.accentSoft, flexDirection: 'row', gap: Space.md }}>

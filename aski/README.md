@@ -56,6 +56,11 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
   sunucudur ve anahtarı `.env.local` dosyasından okur. BASLAT.bat ilk açılışta anahtarı
   sorar ve bu dosyaya yazar. Anahtarı değiştirmek için `.env.local` dosyasını silip
   BASLAT.bat'ı yeniden aç.
+- **Fotoğraf düzeltme:** Kıyafet eklerken çekilen fotoğraf (yatakta, koltukta, buruşuk)
+  FASHN `packshot` ile beyaz zeminli, ütülü, askıda bir ürün fotoğrafına çevrilir
+  (~20 sn, 2 kredi). "Orijinal" seçilerek ham fotoğraf da kullanılabilir. Eski parçalarda
+  gardıropta parçaya basılı tutup "Fotoğrafı düzelt" seçilir.
+- Fotoğraflar uygulamanın kendi klasörüne kopyalanır (iOS geçici klasörü silebilir).
 - Uygulama App Store'a çıkarken bu ara sunucu internete (ör. EAS Hosting) taşınacak.
 
 Veriler yalnızca telefonda saklanır; gerçek mankende denenen kıyafet fotoğrafları

@@ -34,6 +34,7 @@ type Store = Persisted & {
   forecast: DayForecast[];
   addItem: (item: Item) => void;
   removeItem: (id: string) => void;
+  updateItem: (id: string, patch: Partial<Item>) => void;
   updateProfile: (patch: Partial<Profile>) => void;
   markWorn: (itemIds: string[]) => void;
   giveFeedback: (key: string, liked: boolean) => void;
@@ -75,6 +76,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [data, ready]);
 
   const addItem = useCallback((item: Item) => setData((d) => ({ ...d, items: [item, ...d.items] })), []);
+  const updateItem = useCallback(
+    (id: string, patch: Partial<Item>) =>
+      setData((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
+    []
+  );
   const removeItem = useCallback((id: string) => setData((d) => ({ ...d, items: d.items.filter((i) => i.id !== id) })), []);
   const updateProfile = useCallback(
     (patch: Partial<Profile>) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } })),
@@ -116,8 +122,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const clearTryOn = useCallback(() => setTryOn([]), []);
 
   const value = useMemo<Store>(
-    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn }),
-    [data, ready, weather, forecast, addItem, removeItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn]
+    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn }),
+    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
