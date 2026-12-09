@@ -3,7 +3,6 @@
  * Aynı manken + aynı parçalar için sonucu saklar; tekrar istenirse kredi harcamaz.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Asset } from 'expo-asset';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
 import { categoryOf } from '@/lib/garments';
@@ -51,9 +50,6 @@ export async function realTryOn(model: { id: RealModelId; source: number }, piec
   const hit = await cachedTryOn(key);
   if (hit) return hit;
 
-  const asset = Asset.fromModule(model.source);
-  await asset.downloadAsync();
-  const modelUri = await toDataUri(asset.localUri ?? asset.uri, 768);
   const garments = await Promise.all(pieces.map((p) => toDataUri(p.photoUri!, 768)));
 
   let res: Response;
@@ -61,7 +57,7 @@ export async function realTryOn(model: { id: RealModelId; source: number }, piec
     res = await fetch('/api/tryon', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: modelUri, garments }),
+      body: JSON.stringify({ modelId: model.id, garments }),
     });
   } catch {
     throw new Error('Bilgisayardaki Askı sunucusuna ulaşılamadı. BASLAT penceresi açık mı?');

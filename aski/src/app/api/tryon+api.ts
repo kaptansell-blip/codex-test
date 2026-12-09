@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * Sanal giydirme ara sunucusu.
  *
@@ -6,7 +7,11 @@
  * (FASHN_API_KEY ortam değişkeni, geliştirirken `.env.local` dosyasından gelir),
  * telefona hiç inmez.
  */
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 const BASE = 'https://api.fashn.ai/v1';
+const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
 const MAX_GARMENTS = 3;
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB'lık görsel
 
@@ -76,20 +81,24 @@ export async function POST(request: Request) {
       { status: 503 }
     );
   }
-  let body: { model?: unknown; garments?: unknown };
+  let body: { modelId?: unknown; garments?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: 'bad', message: 'Geçersiz istek.' }, { status: 400 });
   }
   const garments = Array.isArray(body.garments) ? body.garments : [];
-  if (!isImage(body.model) || garments.length < 1 || garments.length > MAX_GARMENTS || !garments.every(isImage)) {
+  if (typeof body.modelId !== 'string' || !MODEL_IDS.includes(body.modelId)) {
+    return Response.json({ error: 'bad', message: 'Geçersiz manken.' }, { status: 400 });
+  }
+  if (garments.length < 1 || garments.length > MAX_GARMENTS || !garments.every(isImage)) {
     return Response.json({ error: 'bad', message: 'Geçersiz fotoğraf.' }, { status: 400 });
   }
 
   try {
     // Parçalar sırayla giydirilir: önce alt, sonra üst, en son dış giyim.
-    let current = body.model;
+    const file = await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`));
+    let current = `data:image/jpeg;base64,${file.toString('base64')}`;
     for (const g of garments) current = await tryOnce(key, current, g);
     return Response.json({ image: current });
   } catch (e) {
