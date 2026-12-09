@@ -5,6 +5,13 @@ title Aski
 echo.
 echo  Aski baslatiliyor...
 echo.
+echo "%~dp0" | find /i "OneDrive" >nul
+if not errorlevel 1 (
+  echo  UYARI: Proje OneDrive klasorunde. Uygulama burada calismaz.
+  echo  ZIP dosyasini C:\Projeler gibi OneDrive disinda bir klasore cikarip oradan calistir.
+  pause
+  exit /b 1
+)
 where node >nul 2>nul
 if errorlevel 1 (
   echo  Node.js bulunamadi. https://nodejs.org adresinden LTS surumunu kurup bilgisayari yeniden baslat.

@@ -14,6 +14,8 @@ Bir kez yapılacaklar:
 3. Bu projeyi bilgisayarına indir: GitHub'da depoyu aç, dal (branch) olarak
    `claude/tender-turing-ez934i` seç, **Code → Download ZIP** ile indirip bir klasöre çıkar.
    (Git kullanıyorsan `git clone` da olur.)
+   **Önemli:** Klasörü OneDrive içine (Masaüstü, Belgeler genelde OneDrive'dadır) değil,
+   örneğin `C:\Projeler` gibi bir yere çıkar. OneDrive içinde uygulama açılmaz.
 
 Her denemede:
 
