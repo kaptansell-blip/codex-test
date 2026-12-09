@@ -4,7 +4,6 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Mannequin } from '@/components/mannequin';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { realModelFor } from '@/lib/real-model';
 import type { Gender, SkinTone } from '@/lib/types';
@@ -30,34 +29,20 @@ export default function Profile() {
   // Kaydırırken mankeni anında güncelle, bırakınca kaydet
   const [h, setH] = useState(profile.heightCm);
   const [w, setW] = useState(profile.weightKg);
-  const [photo, setPhoto] = useState(true);
 
   return (
     <Screen>
-      <T variant="caption">Boyunu, kilonu ve manken tipini (kadın/erkek) seç; manken sana benzesin, kombinleri onun üstünde gör.</T>
+      <T variant="caption">Boyunu, kilonu ve mankeni (kadın/erkek) seç; manken sana en yakın bedende gelir, kombinlerini onun üstünde görürsün.</T>
 
       <Card style={{ flexDirection: 'row', gap: Space.md }}>
         <View style={[styles.stage, { backgroundColor: p.stage }]}>
-          {photo ? (
-            <Image
-              source={realModelFor(profile.gender, h, w).source}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-              transition={200}
-              accessibilityLabel="Gerçekçi manken"
-            />
-          ) : (
-            <Mannequin heightCm={h} weightKg={w} gender={profile.gender} tone={profile.tone} height={280} />
-          )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              tap();
-              setPhoto((x) => !x);
-            }}
-            style={[styles.stageToggle, { backgroundColor: p.card }]}>
-            <Text style={{ color: p.text, fontSize: 11, fontWeight: '600' }}>{photo ? 'Çizim' : 'Gerçek'}</Text>
-          </Pressable>
+          <Image
+            source={realModelFor(profile.gender, h, w).source}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+            transition={200}
+            accessibilityLabel="Manken"
+          />
         </View>
         <View style={{ flex: 1, justifyContent: 'center', gap: Space.lg }}>
           <View>
@@ -126,7 +111,7 @@ export default function Profile() {
             );
           })}
         </View>
-        <T variant="caption">Bilek damarların yeşilimsiyse sıcak, mavimsiyse soğuk ton. Takı önerileri ve manken rengi buna göre değişir.</T>
+        <T variant="caption">Bilek damarların yeşilimsiyse sıcak, mavimsiyse soğuk ton. Takı ve renk önerileri buna göre değişir.</T>
 
         <T variant="label">Sevdiğin tarzlar</T>
         <View style={styles.wrap}>
@@ -201,7 +186,6 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  stageToggle: { position: 'absolute', top: 8, left: 8, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   stage: {
     width: 140,
     height: 300,

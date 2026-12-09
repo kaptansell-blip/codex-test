@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tap } from '@/components/ui';
+import { ZoomViewer } from '@/components/zoom-viewer';
 import { realModelFor } from '@/lib/real-model';
 import { cachedTryOn, cacheKey, CREDITS_PER_PIECE, realTryOn, tryOnCandidates, USD_PER_CREDIT } from '@/lib/real-tryon';
 import type { Item } from '@/lib/types';
@@ -24,6 +25,7 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
   const [image, setImage] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [zoom, setZoom] = useState(false);
 
   // Kombin ya da manken değişince eski sonucu bırak, önbellekte varsa hemen göster.
   useEffect(() => {
@@ -66,14 +68,24 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
 
   return (
     <View style={{ gap: Space.sm }}>
+      <ZoomViewer source={image ? { uri: image } : model.source} visible={zoom} onClose={() => setZoom(false)} />
       <View style={[styles.stage, { height, backgroundColor: '#E9E6E1' }]}>
-        <Image
-          source={image ? { uri: image } : model.source}
-          style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          transition={250}
-          accessibilityLabel={image ? 'Kombini giymiş gerçekçi manken' : 'Gerçekçi manken'}
-        />
+        <Pressable
+          accessibilityRole="imagebutton"
+          accessibilityHint="Büyütmek için dokun"
+          onPress={() => setZoom(true)}
+          style={StyleSheet.absoluteFill}>
+          <Image
+            source={image ? { uri: image } : model.source}
+            style={StyleSheet.absoluteFill}
+            contentFit="contain"
+            transition={250}
+            accessibilityLabel={image ? 'Kombini giymiş manken' : 'Manken'}
+          />
+        </Pressable>
+        <View pointerEvents="none" style={[styles.expand, { backgroundColor: p.card }]}>
+          <SymbolView name="arrow.up.left.and.arrow.down.right" size={14} tintColor={p.text} />
+        </View>
         {loading && (
           <View style={styles.overlay}>
             <ActivityIndicator color="#fff" size="large" />
@@ -102,8 +114,7 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
       )}
       {pieces.length === 0 && (
         <Text style={{ color: p.textSecondary, fontSize: 14 }}>
-          Gerçek mankende yalnızca fotoğrafını çektiğin üst, alt ve dış giyim parçaları denenebilir. Gardıroptan kendi
-          kıyafetlerini ekle, sonra burada gör.
+          Mankene üst, alt ve dış giyim parçaları giydirilebilir. Gardıroptan kıyafetlerini ekle, sonra burada gör.
         </Text>
       )}
       {pieces.length > 0 && missing > 0 && !image && (
@@ -125,6 +136,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   overlayText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  expand: { position: 'absolute', bottom: 12, right: 12, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pill: { position: 'absolute', top: 12, right: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   cta: {
     flexDirection: 'row',

@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { categoryOf } from '@/lib/garments';
-import { SAMPLE_WARDROBE } from '@/lib/sample-wardrobe';
 import type { DayForecast, Item, Profile, WearRecord, Weather } from '@/lib/types';
 import { fetchWeather, SAMPLE_WEATHER, sampleForecast } from '@/lib/weather';
 
@@ -26,7 +25,7 @@ const DEFAULT_PROFILE: Profile = {
   closetMaterial: 'ceviz',
 };
 
-const INITIAL: Persisted = { items: SAMPLE_WARDROBE, profile: DEFAULT_PROFILE, history: [], feedback: [] };
+const INITIAL: Persisted = { items: [], profile: DEFAULT_PROFILE, history: [], feedback: [] };
 
 type Store = Persisted & {
   ready: boolean;
@@ -58,7 +57,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<Persisted>;
-          setData({ ...INITIAL, ...parsed, profile: { ...DEFAULT_PROFILE, ...parsed.profile } });
+          // Yalnızca fotoğrafı olan gerçek kıyafetler kalır (eski örnek/çizim parçalar atılır).
+          const items = (parsed.items ?? []).filter((i) => !!i.photoUri);
+          setData({ ...INITIAL, ...parsed, items, profile: { ...DEFAULT_PROFILE, ...parsed.profile } });
         }
       })
       .catch(() => {})

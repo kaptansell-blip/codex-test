@@ -1,14 +1,13 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GarmentIcon } from '@/components/garment-icon';
-import { Mannequin } from '@/components/mannequin';
 import { RealStage } from '@/components/real-stage';
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { CATEGORY_LABELS, categoryOf } from '@/lib/garments';
-import { lookFromItems, outfitItems, parseRequest, simpleRequest, suggestOutfits, type Request } from '@/lib/stylist';
+import { outfitItems, parseRequest, simpleRequest, suggestOutfits, type Request } from '@/lib/stylist';
 import type { Category, Item, Occasion } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
@@ -44,7 +43,6 @@ export default function Today() {
   const [request, setRequest] = useState<Request>(() => simpleRequest('casual'));
   const [quick, setQuick] = useState<Occasion | null>('casual');
   const [view, setView] = useState(0);
-  const [real, setReal] = useState(0);
   const [index, setIndex] = useState(0);
   const [hidden, setHidden] = useState<string[]>([]);
   const [custom, setCustom] = useState<Partial<Record<Category, string>>>(() => {
@@ -79,7 +77,6 @@ export default function Today() {
   const suggestedPieces = outfit ? outfitItems(outfit) : [];
   const customPieces = CUSTOM_ROWS.map((c) => items.find((i) => i.id === custom[c])).filter(Boolean) as Item[];
   const worn = view === 0 ? suggestedPieces.filter((i) => !hidden.includes(i.id)) : customPieces;
-  const look = lookFromItems(worn);
 
   const dateLabel = now.toLocaleDateString('tr-TR', {
     weekday: 'long',
@@ -195,40 +192,20 @@ export default function Today() {
               </Text>
             </View>
           </View>
-          <Segmented values={['Çizim manken', 'Gerçek manken']} index={real} onChange={setReal} />
-          {real === 1 ? (
-            <RealStage items={worn} height={460} />
-          ) : (
-            <View style={[styles.stage, { backgroundColor: p.stage }]}>
-              <View style={[styles.measure, { backgroundColor: p.card }]}>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '600',
-                    color: p.textSecondary,
-                  }}
-                >
-                  {profile.heightCm} cm · {profile.weightKg} kg
-                </Text>
-              </View>
-              <Mannequin
-                heightCm={profile.heightCm}
-                weightKg={profile.weightKg}
-                gender={profile.gender}
-                tone={profile.tone}
-                look={look}
-                height={380}
-              />
-            </View>
-          )}
+          <RealStage items={worn} height={460} />
 
           {view === 0 && !outfit && (
-            <T variant="callout">Kombin kurabilmem için en az bir üst, bir alt ve bir ayakkabı eklemelisin.</T>
+            <View style={{ gap: Space.sm }}>
+              <T variant="callout">
+                Kombin kurabilmem için gardırobuna en az bir üst, bir alt ve bir ayakkabı fotoğrafı eklemelisin.
+              </T>
+              <Button kind="accent" label="Kıyafet ekle" onPress={() => router.push('/add-item')} />
+            </View>
           )}
 
           {view === 0 && outfit && (
             <>
-              <T variant="caption">Parçaya dokun: mankenden çıkar ya da geri giydir.</T>
+              <T variant="caption">Parçaya dokun: kombinden çıkar ya da geri ekle.</T>
               <View style={styles.pieces}>
                 {suggestedPieces.map((it) => {
                   const off = hidden.includes(it.id);

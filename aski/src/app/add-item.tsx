@@ -80,6 +80,10 @@ export default function AddItem() {
 
   const save = async () => {
     if (saving) return;
+    if (!photoUri) {
+      Alert.alert('Fotoğraf gerekli', 'Önce kıyafetinin fotoğrafını çek ya da galeriden seç.');
+      return;
+    }
     setSaving(true);
     let stored: string | undefined;
     try {
@@ -119,7 +123,10 @@ export default function AddItem() {
             transition={250}
           />
         ) : (
-          <GarmentIcon kind={kind} colorId={color} size={150} />
+          <View style={{ alignItems: 'center', gap: Space.sm }}>
+            <SymbolView name="camera" size={44} tintColor={p.textSecondary} />
+            <Text style={{ color: p.textSecondary, fontSize: 15, fontWeight: '600' }}>Kıyafetinin fotoğrafını çek</Text>
+          </View>
         )}
         {cleaning && (
           <View style={styles.overlay}>

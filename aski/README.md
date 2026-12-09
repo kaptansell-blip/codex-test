@@ -46,7 +46,7 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
 
 ## Gerçek manken (FASHN)
 
-- Profil, Bugün ve "Mankende gör" ekranlarında **Gerçek manken** seçilebilir. Kadın ve erkek
+- Uygulamada yalnızca gerçekçi manken var (çizim manken kaldırıldı). Kadın ve erkek
   için üçer beden (ince / orta / dolgun–iri) yapay zekâyla üretildi (`assets/models/`);
   boy–kiloya göre uygun olan gösterilir.
 - **Bu kombini gerçek mankene giydir** düğmesi, fotoğrafı olan üst, alt ve dış giyim
@@ -62,6 +62,9 @@ Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
   gardıropta parçaya basılı tutup "Fotoğrafı düzelt" seçilir.
 - Fotoğraflar uygulamanın kendi klasörüne kopyalanır (iOS geçici klasörü silebilir).
 - Uygulama App Store'a çıkarken bu ara sunucu internete (ör. EAS Hosting) taşınacak.
+
+Gardırop boş başlar; yalnızca fotoğrafı çekilen gerçek kıyafetler eklenir. Manken fotoğrafına
+dokununca tam ekran açılır; iki parmakla ya da çift dokunarak yakınlaştırılır.
 
 Veriler yalnızca telefonda saklanır; gerçek mankende denenen kıyafet fotoğrafları
 giydirme için FASHN'a gönderilir.
