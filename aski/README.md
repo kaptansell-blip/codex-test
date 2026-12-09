@@ -17,20 +17,15 @@ Bir kez yapılacaklar:
 
 Her denemede:
 
-1. Çıkardığın klasördeki `aski` klasörünü aç. Adres çubuğuna `powershell` yazıp Enter'a bas;
-   o klasörde bir komut penceresi açılır.
-2. İlk seferde paketleri yükle (birkaç dakika sürer):
-   ```
-   npm install
-   ```
-3. Uygulamayı başlat:
-   ```
-   npx expo start
-   ```
-   Windows güvenlik duvarı izin isterse "İzin ver" de.
-4. Ekrana bir **QR kod** gelir. iPhone'un **Kamera** uygulamasıyla okut; uygulama Expo Go
+1. Çıkardığın klasördeki `aski` klasöründe **BASLAT.bat** dosyasına çift tıkla.
+   İlk seferde paketleri kendisi yükler (birkaç dakika sürer), sonra uygulamayı başlatır.
+   Windows "Bilgisayarınız korundu" derse **Ek bilgi → Yine de çalıştır**; güvenlik duvarı
+   sorarsa **İzin ver** de.
+2. Pencerede bir **QR kod** çıkar. iPhone'un **Kamera** uygulamasıyla okut; uygulama Expo Go
    içinde açılır. Bilgisayar ve telefon **aynı Wi-Fi ağında** olmalı.
-   - Açılmazsa şunu dene: `npx expo start --tunnel`
+   - Açılmazsa pencereyi kapatıp **BASLAT-TUNEL.bat** ile dene.
+
+(Komutla çalıştırmak istersen: `npm install`, ardından `npx expo start`.)
 
 Kodda değişiklik yaptıkça telefondaki uygulama kendiliğinden yenilenir.
 
