@@ -197,7 +197,7 @@ export default function Today() {
           {view === 0 && !outfit && (
             <View style={{ gap: Space.sm }}>
               <T variant="callout">
-                Kombin kurabilmem için gardırobuna en az bir üst, bir alt ve bir ayakkabı fotoğrafı eklemelisin.
+                Kombin kurabilmem için gardırobuna en az bir üst ve bir alt parça eklemelisin.
               </T>
               <Button kind="accent" label="Kıyafet ekle" onPress={() => router.push('/add-item')} />
             </View>

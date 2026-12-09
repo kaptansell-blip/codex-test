@@ -39,7 +39,8 @@ export type Outfit = {
   key: string;
   top: Item;
   bottom: Item;
-  shoes: Item;
+  /** Gardıropta ayakkabı yoksa boş kalır */
+  shoes?: Item;
   outer?: Item;
   belt?: Item;
   accessories: Item[];
@@ -420,7 +421,10 @@ export function suggestOutfits(
   const outers = by('outer');
   const belts = by('belt');
   const accs = by('accessory');
-  if (!tops.length || !bottoms.length || !shoes.length) return [];
+  if (!tops.length || !bottoms.length) return [];
+  // Ayakkabı fotoğrafı yoksa da kombin önerilir; puanlama için nötr bir ayakkabı varsayılır.
+  const NO_SHOES: Item = { id: '-', name: '', kind: 'shoes', color: 'gri', warmth: 2, formality: 2, long: false, createdAt: '' };
+  const shoeOptions = shoes.length ? shoes : [NO_SHOES];
 
   const since = new Date(today);
   since.setDate(since.getDate() - 3);
@@ -431,7 +435,7 @@ export function suggestOutfits(
   const outerOptions: (Item | undefined)[] = [undefined, ...outers];
   for (const top of tops)
     for (const bottom of bottoms)
-      for (const shoe of shoes)
+      for (const shoe of shoeOptions)
         for (const outer of outerOptions) {
           const base = scoreBase(top, bottom, shoe, outer, ctx);
           const belt = request.occasion === 'sport' ? { bonus: 0 } as ReturnType<typeof pickBelt> : pickBelt(bottom, shoe, belts);
@@ -444,7 +448,7 @@ export function suggestOutfits(
             key,
             top,
             bottom,
-            shoes: shoe,
+            shoes: shoe === NO_SHOES ? undefined : shoe,
             outer,
             belt: belt.belt,
             accessories: [],
@@ -464,7 +468,7 @@ export function suggestOutfits(
     const k = o.top.id + o.bottom.id;
     if (seen.has(k)) continue;
     seen.add(k);
-    const formality = (o.top.formality + o.bottom.formality + o.shoes.formality) / 3;
+    const formality = (o.top.formality + o.bottom.formality + (o.shoes?.formality ?? 2)) / 3;
     const acc = pickAccessories(accs, ctx, formality);
     o.accessories = acc.items;
     o.reasons = [...o.reasons, ...acc.reasons].slice(0, 4);
@@ -475,7 +479,7 @@ export function suggestOutfits(
 }
 
 export function outfitItems(o: Outfit): Item[] {
-  return [o.top, o.bottom, ...(o.outer ? [o.outer] : []), o.shoes, ...(o.belt ? [o.belt] : []), ...o.accessories];
+  return [o.top, o.bottom, ...(o.outer ? [o.outer] : []), ...(o.shoes ? [o.shoes] : []), ...(o.belt ? [o.belt] : []), ...o.accessories];
 }
 
 /** Turns a set of wardrobe items into what the mannequin wears. */
