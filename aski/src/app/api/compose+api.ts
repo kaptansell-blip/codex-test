@@ -2,18 +2,16 @@
 /**
  * Kredisiz kombin birleştirme: tek tek giydirilmiş kıyafetleri mankenin üstünde katman
  * katman birleştirir (bkz. src/server/compose.ts). FASHN'a gitmez, kredi harcamaz.
- * İstek: { modelId, ground?: alt parçanın giydirmesi, layers: [üst, dış giyim, ayakkabı…] }
+ * İstek: { modelId, ground?: alt parçanın giydirmesi, layers: [üst, dış giyim, ayakkabı…], types: ['top'|'outer'|'shoes'…] }
  */
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
-import { composeLook, decodeBuffer, decodeDataUri } from '@/server/compose';
+import { composeLook, decodeBuffer, decodeDataUri, type LayerType } from '@/server/compose';
 import { isImage } from '@/server/fashn';
+import { MODEL_IDS, readModel, readTryOnBase } from '@/server/models';
 
-const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
+const TYPES: LayerType[] = ['top', 'outer', 'shoes'];
 
 export async function POST(request: Request) {
-  let body: { modelId?: unknown; ground?: unknown; layers?: unknown };
+  let body: { modelId?: unknown; ground?: unknown; layers?: unknown; types?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -30,13 +28,15 @@ export async function POST(request: Request) {
     return Response.json({ error: 'bad', message: 'Birleştirilecek parça yok.' }, { status: 400 });
   }
   try {
-    const base = decodeBuffer(await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`)));
+    const base = decodeBuffer(await readTryOnBase(body.modelId));
+    const original = decodeBuffer(await readModel(body.modelId));
+    const types = (Array.isArray(body.types) ? body.types : []).map((t) => (TYPES.includes(t) ? t : 'top')) as LayerType[];
     const ground = body.ground !== undefined ? decodeDataUri(body.ground as string) : null;
     const imgs = (layers as string[]).map(decodeDataUri);
     if ((body.ground !== undefined && !ground) || imgs.some((x) => !x)) {
       return Response.json({ error: 'bad', message: 'Fotoğraf okunamadı.' }, { status: 400 });
     }
-    return Response.json({ image: composeLook(base, ground, imgs as NonNullable<(typeof imgs)[number]>[]) });
+    return Response.json({ image: composeLook(base, original, ground, imgs as NonNullable<(typeof imgs)[number]>[], types) });
   } catch (e) {
     console.warn('compose', e);
     return Response.json({ error: 'compose', message: 'Kombin birleştirilemedi.' }, { status: 500 });

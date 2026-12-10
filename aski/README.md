@@ -98,6 +98,13 @@ Birleştirme kredisizdir ve yaklaşık 1 saniye sürer.
 Örnek: 3 pantolon, 4 gömlek, 4 kaban = 11 kıyafet × 2 = **22 kredi**; 48 kombinin hepsi kredisiz.
 Sonradan eklenen bir tişört yalnızca 2 kredi tutar.
 
+**Yeşil giydirme mankeni:** Normal mankendeki beyaz tişört ve bej pantolon birçok kıyafete
+benzediği için kıyafet sınırı karışabiliyordu. Bu yüzden kıyafetler, mankenin yeşil tişörtlü ve
+yeşil pantolonlu hâline (`assets/models/<manken>-yesil.jpg`) giydirilir. Birleştirmeden sonra kalan
+yeşil yerler temizlenir: geniş alanlar normal mankenden alınır, ince şeritler komşu piksellerle
+doldurulur. Dış giyim (kaban, palto) kendi sınırı dışına taşan alttaki kolları da örter.
+Şimdilik yalnızca `erkek-orta` mankeninin yeşil hâli var; diğerleri normal mankeni kullanır.
+
 ## Kombin motoru
 
 `src/lib/stylist.ts` içindeki kurallar: renk uyumu (nötr taban + tek vurgu, açık–koyu kontrast,

@@ -47,11 +47,17 @@ function saveCache() {
 }
 
 /**
+ * Yeşil kıyafetli giydirme mankeni olan mankenler. Bunlarda kıyafetler yeşil mankene giydirilir;
+ * eski (beyaz tişörtlü mankene yapılmış) giydirmeler farklı anahtarda kalır, yeniden kullanılmaz.
+ */
+const GREEN_BASES = new Set<string>(['erkek-orta']);
+
+/**
  * Manken + parçalar (+ fotoğrafı değişmiş parçaların sürümü). Fotoğrafı hiç değişmemiş
  * parçalarda eski biçim korunur, böylece önceki giydirmeler geçerli kalır.
  */
 export const cacheKey = (modelId: RealModelId | string, pieces: Item[]) =>
-  `${modelId}|${pieces.map((p) => (p.photoRev ? `${p.id}~${p.photoRev}` : p.id)).join(',')}`;
+  `${GREEN_BASES.has(modelId) ? `${modelId}~y` : modelId}|${pieces.map((p) => (p.photoRev ? `${p.id}~${p.photoRev}` : p.id)).join(',')}`;
 
 /** Favoriler ve Geçmiş'te saklanan fotoğraflar: giydirme kaydı silinse de bunlar kullanılır. */
 let saved: Record<string, string> = {};
@@ -75,7 +81,8 @@ export async function cachedTryOn(key: string): Promise<string | undefined> {
 }
 
 /** Parçanın mankene tek başına giydirilmiş hâlinin anahtarı. */
-const singleKey = (modelId: RealModelId, item: Item) => cacheKey(modelId, [item]);
+// Yeşil mankende ham giydirme (yeşil kalıntılı) ile temizlenmiş tek parça görüntüsü ayrı tutulur.
+const singleKey = (modelId: RealModelId, item: Item) => cacheKey(modelId, [item]) + (GREEN_BASES.has(modelId) ? '#ham' : '');
 
 /** Bu kombin için henüz mankene hiç giydirilmemiş parça sayısı (her parça bir kez giydirilir). */
 export async function piecesToRender(modelId: RealModelId, pieces: Item[]) {
@@ -131,7 +138,8 @@ export async function composeTryOn(modelId: RealModelId, pieces: Item[]): Promis
     if (!s) return undefined;
     singles.push(s);
   }
-  if (pieces.length === 1) return singles[0];
+  // Yeşil mankende tek parça da birleştirmeden geçer: kalan yeşil tişört/pantolon normal hâline döner.
+  if (pieces.length === 1 && !GREEN_BASES.has(modelId)) return singles[0];
   // Alt parça zemin olur; üst, dış giyim ve ayakkabı sırayla üstüne bindirilir.
   const hasGround = categoryOf(pieces[0].kind) === 'bottom';
   const uris = await Promise.all(singles.map((u) => toDataUri(u, 848)));
@@ -140,7 +148,12 @@ export async function composeTryOn(modelId: RealModelId, pieces: Item[]): Promis
     res = await fetch('/api/compose', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ modelId, ground: hasGround ? uris[0] : undefined, layers: hasGround ? uris.slice(1) : uris }),
+      body: JSON.stringify({
+        modelId,
+        ground: hasGround ? uris[0] : undefined,
+        layers: hasGround ? uris.slice(1) : uris,
+        types: (hasGround ? pieces.slice(1) : pieces).map((p) => categoryOf(p.kind)),
+      }),
     });
   } catch {
     throw new Error('Bilgisayardaki Askı sunucusuna ulaşılamadı. BASLAT penceresi açık mı?');

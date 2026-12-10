@@ -243,28 +243,162 @@ export function garmentMask(base: Img, layer: Img, threshold = 24, wholeGarment 
   return out;
 }
 
+// Yeşil manken kıyafeti (gölgeli koyu yeşiller dahil).
+const isChroma = (d: Uint8Array, o: number) => d[o + 1] > 60 && d[o + 1] - Math.max(d[o], d[o + 2]) > 30;
+
 /**
- * Kombin oluşturur. `ground`: alt parçanın giydirmesi (yoksa çıplak manken).
- * `layers`: üstten öncekine doğru bindirilecek tek parça giydirmeleri (üst, dış giyim, ayakkabı).
+ * Yeşil (chroma) mankenden kalan yerleri temizler. Yalnızca mankenin yeşil olduğu yerlere bakılır:
+ * - geniş ve mankenle aynı kalmış yeşil alanlar normal manken fotoğrafından alınır
+ *   (ör. sadece gömlek seçiliyse pantolon bej pantolon olarak görünür);
+ * - ince yeşil şeritler (ör. gömlek eteğinin altı) komşu piksellerle doldurulur.
+ * Kullanıcının kendi yeşil kıyafeti geniş ve mankenden farklı olduğundan dokunulmaz.
  */
-export function composeLook(base: Img, ground: Img | null, layers: Img[]): string {
+function cleanChroma(canvas: Uint8Array, base: Img, original: Img | null, W: number, H: number) {
+  const left = new Uint8Array(W * H);
+  let any = false;
+  for (let i = 0; i < left.length; i++) {
+    const o = i * 4;
+    if (isChroma(canvas, o) && isChroma(base.data, o)) {
+      left[i] = 1;
+      any = true;
+    }
+  }
+  if (!any) return;
+  const wide = morph(morph(left, W, H, 6, false), W, H, 6, true);
+  // Geniş alanda mankenden çok farklı tonda yeşil: kullanıcının yeşil kıyafeti olabilir.
+  // Yalnızca büyük bir alan tutuyorsa korunur; küçük parçalar gölge farkıdır.
+  const keep = new Uint8Array(W * H);
+  let kept = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if (!wide[i]) continue;
+    const o = i * 4;
+    const d = Math.max(
+      Math.abs(canvas[o] - base.data[o]),
+      Math.abs(canvas[o + 1] - base.data[o + 1]),
+      Math.abs(canvas[o + 2] - base.data[o + 2]),
+    );
+    if (d > 85) {
+      keep[i] = 1;
+      kept++;
+    }
+  }
+  if (kept < W * H * 0.01) keep.fill(0);
+  const todo = new Uint8Array(W * H);
+  for (let i = 0; i < todo.length; i++) {
+    if (!left[i] || keep[i]) continue;
+    if (wide[i] && original) {
+      const o = i * 4;
+      canvas[o] = original.data[o];
+      canvas[o + 1] = original.data[o + 1];
+      canvas[o + 2] = original.data[o + 2];
+      continue;
+    }
+    todo[i] = 1;
+  }
+  // Kenarlardaki yeşilimsi geçiş pikselleri: mankenin yeşil kıyafetine 5 pikselden yakın,
+  // hâlâ yeşile çalan her piksel komşularından doldurulur.
+  const baseGreen = new Uint8Array(W * H);
+  for (let i = 0; i < baseGreen.length; i++) baseGreen[i] = isChroma(base.data, i * 4) ? 1 : 0;
+  const near = morph(baseGreen, W, H, 5, true);
+  const keepNear = morph(keep, W, H, 2, true);
+  for (let i = 0; i < near.length; i++) {
+    if (!near[i] || todo[i] || keepNear[i]) continue;
+    const o = i * 4;
+    if (canvas[o + 1] > Math.max(canvas[o], canvas[o + 2]) + 6) todo[i] = 1;
+  }
+  // Kalıntının çevresindeki yeşil yansımayı (ör. gömlek eteğinde açık nane tonu) nötrle.
+  const spill = new Uint8Array(W * H);
+  for (let i = 0; i < spill.length; i++) spill[i] = todo[i] || (left[i] && !keep[i]) ? 1 : 0;
+  const fringe = morph(spill, W, H, 6, true);
+  // Dıştan içe, bilinen komşuların ortalamasıyla doldur.
+  for (let pass = 0; pass < 60; pass++) {
+    const fill: number[] = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!todo[i]) continue;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (todo[j]) continue;
+          const o = j * 4;
+          r += canvas[o];
+          g += canvas[o + 1];
+          b += canvas[o + 2];
+          n++;
+        }
+        if (n) fill.push(i, r / n, g / n, b / n);
+      }
+    }
+    if (!fill.length) break;
+    for (let k = 0; k < fill.length; k += 4) {
+      const o = fill[k] * 4;
+      canvas[o] = fill[k + 1];
+      canvas[o + 1] = fill[k + 2];
+      canvas[o + 2] = fill[k + 3];
+      todo[fill[k]] = 0;
+    }
+  }
+  for (let i = 0; i < fringe.length; i++) {
+    if (!fringe[i] || keep[i]) continue;
+    const o = i * 4;
+    const m = Math.max(canvas[o], canvas[o + 2]);
+    if (canvas[o + 1] > m) canvas[o + 1] = m;
+  }
+}
+
+export type LayerType = 'top' | 'outer' | 'shoes';
+
+/**
+ * Kombin oluşturur.
+ * - `base`: kıyafetlerin giydirildiği manken (tercihen yeşil kıyafetli).
+ * - `original`: kullanıcıya gösterilen normal manken (yeşil kalan yerleri doldurmak için).
+ * - `ground`: alt parçanın giydirmesi (yoksa manken).
+ * - `layers`: sırayla bindirilecek tek parça giydirmeleri (üst, dış giyim, ayakkabı), `types` türleri.
+ */
+export function composeLook(base: Img, original: Img | null, ground: Img | null, layers: Img[], types: LayerType[] = []): string {
   const W = (ground ?? layers[0] ?? base).w;
   const H = (ground ?? layers[0] ?? base).h;
   const b = resize(base, W, H);
+  const orig = original ? resize(original, W, H) : null;
   const canvas = new Uint8Array((ground ? resize(ground, W, H) : b).data);
-  for (const layer of layers) {
+  layers.forEach((layer, n) => {
     const l = resize(layer, W, H);
     const a = garmentMask(b, l);
     // Zeminin (alt katmanların) mankende değiştirmediği yerlerde üst katman olduğu gibi
     // kullanılır: tişörte çok benzeyen açık renk kıyafetlerde bile kenar kaybolmaz.
     const changed = garmentMask(b, { w: W, h: H, data: canvas }, 24, false);
+    // Dış giyim, alttaki kıyafeti kendi yatay sınırları dışında örter (ör. paltodan taşan kısa kol).
+    let rowMin: Int32Array | null = null;
+    let rowMax: Int32Array | null = null;
+    if (types[n] === 'outer') {
+      rowMin = new Int32Array(H).fill(-1);
+      rowMax = new Int32Array(H).fill(-1);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if (a[y * W + x] > 0.5) {
+            if (rowMin[y] < 0) rowMin[y] = x;
+            rowMax[y] = x;
+          }
+        }
+      }
+    }
     for (let i = 0; i < a.length; i++) {
-      const t = Math.max(a[i], 1 - changed[i]);
+      let t = Math.max(a[i], 1 - changed[i]);
+      if (rowMin && rowMax) {
+        const y = Math.floor(i / W);
+        const x = i - y * W;
+        if (rowMin[y] >= 0 && (x < rowMin[y] - 3 || x > rowMax[y] + 3)) t = 1;
+      }
       if (t <= 0) continue;
       const o = i * 4;
       for (let k = 0; k < 3; k++) canvas[o + k] = l.data[o + k] * t + canvas[o + k] * (1 - t);
     }
-  }
+  });
+  cleanChroma(canvas, b, orig, W, H);
   const jpg = encode({ width: W, height: H, data: canvas }, 90);
   return `data:image/jpeg;base64,${Buffer.from(jpg.data).toString('base64')}`;
 }

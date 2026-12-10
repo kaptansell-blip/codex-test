@@ -60,7 +60,7 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
       if (!alive) return;
       setToRender(n);
       // Tüm parçalar daha önce giydirildiyse kombini kredisiz birleştir.
-      if (!hit && n === 0 && pieces.length > 1) {
+      if (!hit && n === 0) {
         setComposing(true);
         try {
           const out = await composeTryOn(model.id, pieces);

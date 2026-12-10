@@ -3,17 +3,14 @@
  * Sanal giydirme: manken fotoğrafı (sunucudaki assets/models) + kıyafet fotoğrafları
  * → FASHN tryon-max. Parçalar sırayla giydirilir: önce alt, sonra üst, en son dış giyim.
  */
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import { apiKey, errorResponse, isImage, runFashn } from '@/server/fashn';
 import { jobResponse, startJob } from '@/server/jobs';
+import { MODEL_IDS, readTryOnBase } from '@/server/models';
 
 export function GET(request: Request) {
   return jobResponse(request);
 }
 
-const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
 const MAX_GARMENTS = 4; // alt, üst, dış giyim, (deneme) ayakkabı
 
 /**
@@ -44,7 +41,7 @@ export async function POST(request: Request) {
       if (!isImage(body.start)) return Response.json({ error: 'bad', message: 'Geçersiz başlangıç fotoğrafı.' }, { status: 400 });
       start = body.start;
     } else {
-      const file = await readFile(path.join(process.cwd(), 'assets', 'models', `${body.modelId}.jpg`));
+      const file = await readTryOnBase(body.modelId);
       start = `data:image/jpeg;base64,${file.toString('base64')}`;
     }
     const id = startJob(async () => {
