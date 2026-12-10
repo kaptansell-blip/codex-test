@@ -200,17 +200,20 @@ export default function Wardrobe() {
         <Segmented values={['Dolap', 'Liste']} index={view} onChange={setView} />
 
         {tryOn.length > 0 && (
-          <Link href="/try-on" asChild>
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.tryBar, { backgroundColor: p.inverse, opacity: pressed ? 0.85 : 1 }]}>
-              <SymbolView name="figure.stand" size={20} tintColor={p.onInverse} />
-              <Text style={{ color: p.onInverse, fontWeight: '700', fontSize: 15, flex: 1 }}>
-                Mankende gör ({tryOn.length} parça)
-              </Text>
-              <SymbolView name="chevron.right" size={14} tintColor={p.onInverse} weight="semibold" />
-            </Pressable>
-          </Link>
+          // Link asChild, işlev biçimindeki stili aktarmadığı için çubuk görünmüyordu; doğrudan Pressable.
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tap();
+              router.push('/try-on');
+            }}
+            style={({ pressed }) => [styles.tryBar, { backgroundColor: p.inverse, opacity: pressed ? 0.85 : 1 }]}>
+            <SymbolView name="figure.stand" size={20} tintColor={p.onInverse} />
+            <Text style={{ color: p.onInverse, fontWeight: '700', fontSize: 15, flex: 1 }}>
+              Mankende gör ({tryOn.length} parça)
+            </Text>
+            <SymbolView name="chevron.right" size={14} tintColor={p.onInverse} weight="semibold" />
+          </Pressable>
         )}
 
         {view === 0 ? (
