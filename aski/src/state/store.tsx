@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { categoryOf } from '@/lib/garments';
-import { cleanGarmentPhoto, persistPhoto } from '@/lib/photos';
-import type { RealModelId } from '@/lib/real-model';
-import { cacheKey, realTryOn } from '@/lib/real-tryon';
-import type { DayForecast, Item, Profile, WearRecord, Weather } from '@/lib/types';
+import { colorInfo } from '@/lib/colors';
+import { cleanGarmentPhoto, deletePhoto, guessGarment, persistPhoto } from '@/lib/photos';
+import { realModelFor, type RealModelId } from '@/lib/real-model';
+import { cachedTryOn, cacheKey, realTryOn, tryOnCandidates } from '@/lib/real-tryon';
+import type { DayForecast, Item, Profile, SavedLook, WearRecord, Weather } from '@/lib/types';
 import { fetchWeather, SAMPLE_WEATHER, sampleForecast } from '@/lib/weather';
 
 const KEY = 'aski/v1';
@@ -17,6 +18,7 @@ type Persisted = {
   profile: Profile;
   history: WearRecord[];
   feedback: Feedback[];
+  looks: SavedLook[];
 };
 
 const DEFAULT_PROFILE: Profile = {
@@ -28,7 +30,9 @@ const DEFAULT_PROFILE: Profile = {
   closetMaterial: 'ceviz',
 };
 
-const INITIAL: Persisted = { items: [], profile: DEFAULT_PROFILE, history: [], feedback: [] };
+const INITIAL: Persisted = { items: [], profile: DEFAULT_PROFILE, history: [], feedback: [], looks: [] };
+const MAX_HISTORY_LOOKS = 60;
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 type Store = Persisted & {
   ready: boolean;
@@ -51,6 +55,12 @@ type Store = Persisted & {
   renderVersion: number;
   /** Kombini arka planda giydirmeye başlar (kuyruk: sırayla) */
   renderTryOn: (modelId: RealModelId, pieces: Item[]) => void;
+  /** Giydirilmiş kombini favorilere / geçmişe kaydeder */
+  saveLook: (look: { itemIds: string[]; modelId: string; image: string }, mark: 'favorite' | 'worn') => Promise<void>;
+  setFavorite: (id: string, favorite: boolean) => void;
+  removeLook: (id: string) => void;
+  /** Mankende deneme seçimini verilen parçalarla değiştirir */
+  setTryOnIds: (ids: string[]) => void;
 };
 
 export type RenderState = 'queued' | 'running' | { error: string };
@@ -87,6 +97,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (ready) AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {});
   }, [data, ready]);
 
+  // Geri çağrılarda en güncel veriyi okumak için.
+  const dataRef = useRef(data);
+  dataRef.current = data;
+
   const addItem = useCallback((item: Item) => setData((d) => ({ ...d, items: [item, ...d.items] })), []);
   const updateItem = useCallback(
     (id: string, patch: Partial<Item>) =>
@@ -98,10 +112,77 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (patch: Partial<Profile>) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } })),
     []
   );
-  const markWorn = useCallback((itemIds: string[]) => {
-    const date = new Date().toISOString().slice(0, 10);
-    setData((d) => ({ ...d, history: [...d.history.filter((h) => h.date !== date), { date, itemIds }] }));
+  const saveLook = useCallback(
+    async (look: { itemIds: string[]; modelId: string; image: string }, mark: 'favorite' | 'worn') => {
+      const now = new Date().toISOString();
+      const find = (looks: SavedLook[]) => looks.find((l) => l.modelId === look.modelId && sameIds(l.itemIds, look.itemIds));
+      const existing = find(dataRef.current.looks);
+      if (existing) {
+        const id = existing.id;
+        setData((d) => ({ ...d, looks: d.looks.map((l) => (l.id === id ? { ...l, [mark]: true, date: now } : l)) }));
+        return;
+      }
+      // Giydirme önbelleği dolunca silinebilir; bu yüzden fotoğrafın kendi kopyası saklanır.
+      const imageUri = await persistPhoto(look.image, 'looks');
+      const entry: SavedLook = {
+        id: `l-${Date.now()}`,
+        itemIds: look.itemIds,
+        modelId: look.modelId,
+        imageUri,
+        date: now,
+        favorite: mark === 'favorite',
+        worn: mark === 'worn',
+      };
+      setData((d) => {
+        const dup = find(d.looks); // bu arada aynısı kaydedildiyse onu güncelle
+        if (dup) {
+          deletePhoto(imageUri);
+          return { ...d, looks: d.looks.map((l) => (l.id === dup.id ? { ...l, [mark]: true, date: now } : l)) };
+        }
+        const looks = [entry, ...d.looks];
+        // Favori olmayan eski geçmiş kayıtları sınırla.
+        const old = looks.filter((l) => !l.favorite).slice(MAX_HISTORY_LOOKS);
+        old.forEach((l) => deletePhoto(l.imageUri));
+        return { ...d, looks: looks.filter((l) => !old.includes(l)) };
+      });
+    },
+    []
+  );
+  const setFavorite = useCallback((id: string, favorite: boolean) => {
+    setData((d) => {
+      const look = d.looks.find((l) => l.id === id);
+      if (!look) return d;
+      // Ne favori ne de giyilmiş kalan kayıt tamamen silinir.
+      if (!favorite && !look.worn) {
+        deletePhoto(look.imageUri);
+        return { ...d, looks: d.looks.filter((l) => l.id !== id) };
+      }
+      return { ...d, looks: d.looks.map((l) => (l.id === id ? { ...l, favorite } : l)) };
+    });
   }, []);
+  const removeLook = useCallback((id: string) => {
+    setData((d) => {
+      const look = d.looks.find((l) => l.id === id);
+      if (look) deletePhoto(look.imageUri);
+      return { ...d, looks: d.looks.filter((l) => l.id !== id) };
+    });
+  }, []);
+
+  const markWorn = useCallback(
+    (itemIds: string[]) => {
+      const date = new Date().toISOString().slice(0, 10);
+      setData((d) => ({ ...d, history: [...d.history.filter((h) => h.date !== date), { date, itemIds }] }));
+      // Bu kombin mankene giydirildiyse fotoğrafını geçmişe ekle.
+      const { profile, items } = dataRef.current;
+      const model = realModelFor(profile.gender, profile.heightCm, profile.weightKg);
+      const pieces = tryOnCandidates(items.filter((i) => itemIds.includes(i.id)), profile.tryOnShoes);
+      if (!pieces.length) return;
+      cachedTryOn(cacheKey(model.id, pieces)).then((image) => {
+        if (image) saveLook({ itemIds: pieces.map((i) => i.id), modelId: model.id, image }, 'worn').catch(() => {});
+      });
+    },
+    [saveLook]
+  );
   const giveFeedback = useCallback(
     (key: string, liked: boolean) =>
       setData((d) => ({
@@ -132,6 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [data.items]
   );
   const clearTryOn = useCallback(() => setTryOn([]), []);
+  const setTryOnIds = useCallback((ids: string[]) => setTryOn(ids), []);
 
   // --- Arka planda fotoğraf düzeltme: "cleaning" işaretli parçalar ikişer ikişer işlenir.
   const cleaningNow = useRef(new Set<string>());
@@ -142,12 +224,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cleaningNow.current.add(it.id);
       const original = it.photoUri!;
       cleanGarmentPhoto(original)
-        .then((img) => persistPhoto(img))
-        .then((uri) => ({ photoUri: uri, cleaning: undefined, cleanError: undefined }))
-        .catch((e) => ({ cleaning: undefined, cleanError: e instanceof Error ? e.message : 'Fotoğraf düzeltilemedi.' }))
-        .then((patch) => {
+        .then(async (img) => {
+          const uri = await persistPhoto(img);
+          // Rengi otomatik bulduysak temiz (beyaz zeminli) fotoğrafta bir kez daha bak: daha isabetli.
+          const color = it.autoColor ? await guessGarment(uri, true).then((g) => g.color, () => null) : null;
+          return { photoUri: uri, cleaning: undefined, cleanError: undefined, recolor: color };
+        })
+        .catch((e) => ({ cleaning: undefined, cleanError: e instanceof Error ? e.message : 'Fotoğraf düzeltilemedi.', recolor: null }))
+        .then(({ recolor, ...patch }) => {
           cleaningNow.current.delete(it.id);
-          setData((d) => ({ ...d, items: d.items.map((i) => (i.id === it.id ? { ...i, ...patch } : i)) }));
+          setData((d) => ({
+            ...d,
+            items: d.items.map((i) => {
+              if (i.id !== it.id) return i;
+              // Bu arada yeni fotoğraf seçildiyse eski sonucu atla; yenisi sırayla işlenecek.
+              if (i.photoUri !== original) return { ...i };
+              const next: Item = { ...i, ...patch };
+              // Kullanıcı bu arada rengi elle değiştirdiyse (autoColor kalkmış olur) dokunma.
+              if (recolor && i.autoColor) {
+                const oldName = colorInfo(i.color).name;
+                if (recolor !== i.color && i.name.startsWith(oldName)) next.name = colorInfo(recolor).name + i.name.slice(oldName.length);
+                next.color = recolor;
+                next.autoColor = undefined;
+              }
+              return next;
+            }),
+          }));
         });
     }
   }, [data.items, ready]);
@@ -177,8 +279,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Store>(
-    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn }),
-    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn]
+    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, saveLook, setFavorite, removeLook, setTryOnIds }),
+    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, saveLook, setFavorite, removeLook, setTryOnIds]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -14,7 +14,7 @@ export function GET(request: Request) {
 }
 
 const MODEL_IDS = ['kadin-ince', 'kadin-orta', 'kadin-dolgun', 'erkek-ince', 'erkek-orta', 'erkek-iri'];
-const MAX_GARMENTS = 3;
+const MAX_GARMENTS = 4; // alt, üst, dış giyim, (deneme) ayakkabı
 
 /**
  * İstek: { modelId, garments, start? }. `start` verilirse (önceden giydirilmiş ara sonuç)

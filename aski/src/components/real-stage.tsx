@@ -25,9 +25,9 @@ import { Radius, Space, usePalette } from '@/theme';
 
 export function RealStage({ items, height }: { items: Item[]; height: number }) {
   const p = usePalette();
-  const { profile, renders, renderVersion, renderTryOn } = useStore();
+  const { profile, renders, renderVersion, renderTryOn, looks, saveLook, setFavorite } = useStore();
   const model = realModelFor(profile.gender, profile.heightCm, profile.weightKg);
-  const pieces = tryOnCandidates(items);
+  const pieces = tryOnCandidates(items, profile.tryOnShoes);
   const key = cacheKey(model.id, pieces);
   const status = renders[key];
   const loading = status === 'queued' || status === 'running';
@@ -73,6 +73,15 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
   };
 
   const shown = image && !plain ? image : undefined;
+  const ids = pieces.map((i) => i.id);
+  const saved = looks.find((l) => l.modelId === model.id && l.itemIds.length === ids.length && l.itemIds.every((x) => ids.includes(x)));
+  const isFav = !!saved?.favorite;
+  const toggleFav = () => {
+    if (!image) return;
+    tap();
+    if (saved && isFav) setFavorite(saved.id, false);
+    else saveLook({ itemIds: ids, modelId: model.id, image }, 'favorite').catch(() => Alert.alert('Kaydedilemedi', 'Fotoğraf kaydedilemedi, tekrar dene.'));
+  };
   const missing = items.length - pieces.length;
 
   return (
@@ -104,6 +113,16 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
             </Text>
           </View>
         )}
+        {shown && !loading && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+            onPress={toggleFav}
+            hitSlop={8}
+            style={[styles.heart, { backgroundColor: p.card }]}>
+            <SymbolView name={isFav ? 'heart.fill' : 'heart'} size={18} tintColor={isFav ? '#D64545' : p.text} />
+          </Pressable>
+        )}
         {image && !loading && (
           <Pressable accessibilityRole="button" onPress={() => setPlain((x) => !x)} style={[styles.pill, { backgroundColor: p.card }]}>
             <Text style={{ color: p.text, fontSize: 12, fontWeight: '600' }}>{plain ? 'Giydirilmiş göster' : 'Giydirmeden göster'}</Text>
@@ -132,7 +151,9 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
       )}
       {pieces.length > 0 && missing > 0 && !image && (
         <Text style={{ color: p.textSecondary, fontSize: 13 }}>
-          Ayakkabı, aksesuar ve fotoğrafı olmayan parçalar şimdilik giydirilmez.
+          {profile.tryOnShoes
+            ? 'Aksesuar ve fotoğrafı olmayan parçalar şimdilik giydirilmez.'
+            : 'Ayakkabı (Profil’den açılabilir), aksesuar ve fotoğrafı olmayan parçalar giydirilmez.'}
         </Text>
       )}
     </View>
@@ -150,6 +171,7 @@ const styles = StyleSheet.create({
   },
   overlayText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   expand: { position: 'absolute', bottom: 12, right: 12, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  heart: { position: 'absolute', top: 12, left: 12, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   pill: { position: 'absolute', top: 12, right: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   cta: {
     flexDirection: 'row',

@@ -94,6 +94,7 @@ export default function Wardrobe() {
   };
   const askDelete = (it: Item) =>
     Alert.alert(it.name, it.cleaning ? 'Fotoğrafı arka planda düzeltiliyor…' : it.cleanError, [
+      { text: 'Düzenle', onPress: () => router.push({ pathname: '/edit-item', params: { id: it.id } }) },
       ...(it.photoUri && !it.cleaning
         ? [{ text: `Fotoğrafı düzelt (${CLEAN_CREDITS} kredi)`, onPress: () => updateItem(it.id, { cleaning: true, cleanError: undefined }) }]
         : []),
@@ -130,6 +131,11 @@ export default function Wardrobe() {
                   </Pressable>
                 </Link>
               )}
+              <Link href="/looks" asChild>
+                <Pressable accessibilityRole="button" accessibilityLabel="Kombinlerim: favoriler ve geçmiş" hitSlop={10}>
+                  <SymbolView name="heart" size={21} tintColor={p.accent} />
+                </Pressable>
+              </Link>
               <Link href="/add-item" asChild>
                 <Pressable accessibilityRole="button" accessibilityLabel="Parça ekle" hitSlop={10}>
                   <SymbolView name="plus" size={22} tintColor={p.accent} weight="semibold" />

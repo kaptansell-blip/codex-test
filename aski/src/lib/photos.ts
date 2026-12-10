@@ -7,6 +7,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
 import { runServerJob } from '@/lib/server-job';
+import type { GarmentKind } from '@/lib/types';
 
 /** Fotoğraf düzeltme başına harcanan FASHN kredisi */
 export const CLEAN_CREDITS = 2;
@@ -37,4 +38,31 @@ export function deletePhoto(uri: string) {
     const f = new File(uri);
     if (f.exists) f.delete();
   } catch {}
+}
+
+export type Guess = {
+  /** true: Claude fotoğrafa baktı (tür, ad vb. dolu); false: yalnızca renk bulundu */
+  ai: boolean;
+  color: string | null;
+  kind?: GarmentKind;
+  warmth?: 1 | 2 | 3;
+  formality?: 1 | 2 | 3;
+  long?: boolean;
+  sporty?: boolean;
+  name?: string;
+  /** Tanıma kısmen yapılamadıysa kısa açıklama */
+  note?: string;
+};
+
+/** Fotoğraftan tür/renk tahmini (bilgisayardaki sunucu üzerinden). Dosya yolu ya da data URI alır. */
+export async function guessGarment(source: string, colorOnly = false): Promise<Guess> {
+  const small = await manipulateAsync(source, [{ resize: { width: 640 } }], { base64: true, compress: 0.8, format: SaveFormat.JPEG });
+  const res = await fetch('/api/classify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: `data:image/jpeg;base64,${small.base64}`, colorOnly }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.message ?? 'Tanıma yapılamadı.');
+  return json as Guess;
 }

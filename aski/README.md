@@ -74,6 +74,19 @@ dokununca tam ekran açılır; iki parmakla ya da çift dokunarak yakınlaştır
 Veriler yalnızca telefonda saklanır; gerçek mankende denenen kıyafet fotoğrafları
 giydirme için FASHN'a gönderilir.
 
+## Otomatik tanıma, düzenleme ve kombinlerim
+
+- **Fotoğraftan tanıma:** Fotoğraf seçilince renk her zaman ücretsiz olarak bulunur (bilgisayardaki
+  sunucu piksellere bakar). `.env.local` içinde `ANTHROPIC_API_KEY` varsa Claude türü, adı, kalınlığı ve
+  şıklığı da doldurur (fotoğraf başına yaklaşık 0,01 $'dan az). BASLAT.bat anahtarı bir kez sorar;
+  boş geçtiysen sonradan eklemek için `.tanima-soruldu` dosyasını silip BASLAT'ı yeniden aç.
+- **Düzenleme:** Gardıropta parçaya uzun bas → **Düzenle**. Ad, tür, renk, kalınlık, ortam değişir;
+  yeni fotoğraf çekilebilir ya da fotoğraf yeniden düzeltilebilir.
+- **Ayakkabı (deneme):** Profil → Manken → "Ayakkabıyı da giydir". Her giydirmeye +2 kredi ekler.
+- **Kombinlerim:** Giydirilmiş mankenin sol üstündeki kalp favorilere ekler; "Bugün bunu giyeceğim"
+  dendiğinde giydirilmiş kombin tarihiyle geçmişe kaydedilir. Bugün ve Gardırop ekranlarındaki kalp
+  simgesinden açılır; oradan paylaşılabilir ya da tekrar mankende denenebilir.
+
 ## Kombin motoru
 
 `src/lib/stylist.ts` içindeki kurallar: renk uyumu (nötr taban + tek vurgu, açık–koyu kontrast,

@@ -2,7 +2,7 @@ import Slider from '@react-native-community/slider';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button, Card, Chip, Screen, Segmented, T, tap } from '@/components/ui';
 import { realModelFor } from '@/lib/real-model';
@@ -87,6 +87,16 @@ export default function Profile() {
           index={Math.max(0, GENDERS.findIndex((g) => g.id === profile.gender))}
           onChange={(i) => updateProfile({ gender: GENDERS[i].id })}
         />
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: Space.sm }}>
+          <T variant="body" style={{ flex: 1 }}>
+            Ayakkabıyı da giydir (deneme, her giydirmede +2 kredi)
+          </T>
+          <Switch
+            value={!!profile.tryOnShoes}
+            onValueChange={(v) => updateProfile({ tryOnShoes: v })}
+            trackColor={{ true: p.accent }}
+          />
+        </View>
 
         <T variant="label">Ten alt tonu</T>
         <View style={{ flexDirection: 'row', gap: Space.sm }}>

@@ -23,6 +23,14 @@ function Root() {
         options={{ presentation: 'modal', title: 'Yeni parça', headerTintColor: p.accent }}
       />
       <Stack.Screen
+        name="looks"
+        options={{ presentation: 'modal', title: 'Kombinlerim', headerTintColor: p.accent }}
+      />
+      <Stack.Screen
+        name="edit-item"
+        options={{ presentation: 'modal', title: 'Parçayı düzenle', headerTintColor: p.accent }}
+      />
+      <Stack.Screen
         name="try-on"
         options={{ presentation: 'formSheet', sheetAllowedDetents: [0.92], sheetGrabberVisible: true, title: 'Mankende dene', headerTintColor: p.accent }}
       />

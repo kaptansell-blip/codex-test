@@ -39,6 +39,8 @@ export type Item = {
   cleaning?: boolean;
   /** Düzeltme başarısız olduysa nedeni */
   cleanError?: string;
+  /** Renk fotoğraftan otomatik bulundu; düzeltilmiş fotoğrafla bir kez daha kontrol edilir */
+  autoColor?: boolean;
   createdAt: string;
 };
 
@@ -52,11 +54,26 @@ export type Profile = {
   tone: SkinTone;
   styles: string[];
   closetMaterial: ClosetMaterial;
+  /** Deneme: ayakkabıyı da mankene giydir (FASHN'da her zaman iyi sonuç vermeyebilir) */
+  tryOnShoes?: boolean;
 };
 
 export type ClosetMaterial = 'ceviz' | 'mese' | 'siyah' | 'beyaz';
 
 export type WearRecord = { date: string; itemIds: string[] };
+
+/** Mankende giydirilmiş ve saklanan bir kombin (favori ya da giyildi geçmişi) */
+export type SavedLook = {
+  id: string;
+  itemIds: string[];
+  modelId: string;
+  /** Uygulamanın kalıcı klasöründeki fotoğraf */
+  imageUri: string;
+  /** Son kaydedilme/giyilme tarihi (ISO) */
+  date: string;
+  favorite: boolean;
+  worn: boolean;
+};
 
 export type Occasion = 'casual' | 'office' | 'evening' | 'party' | 'formal' | 'date' | 'sport' | 'summer';
 

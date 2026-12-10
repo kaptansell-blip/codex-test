@@ -26,7 +26,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if exist .env.local goto anahtar_tamam
+findstr /b "FASHN_API_KEY=" .env.local >nul 2>nul
+if not errorlevel 1 goto anahtar_tamam
 echo.
 echo  Gercek manken icin FASHN API anahtari gerekiyor.
 echo  Anahtari kopyala, bu pencereye sag tikla (yapistirir) ve Enter'a bas.
@@ -34,9 +35,25 @@ echo  Simdilik istemiyorsan sadece Enter'a bas.
 set "FASHN_KEY="
 set /p "FASHN_KEY=  Anahtar: "
 if "%FASHN_KEY%"=="" goto anahtar_tamam
->.env.local echo FASHN_API_KEY=%FASHN_KEY%
+>>.env.local echo FASHN_API_KEY=%FASHN_KEY%
 echo  Anahtar bu bilgisayara kaydedildi (.env.local). Kimseyle paylasma.
 :anahtar_tamam
+findstr /b "ANTHROPIC_API_KEY=" .env.local >nul 2>nul
+if not errorlevel 1 goto tanima_tamam
+if exist .tanima-soruldu goto tanima_tamam
+echo.
+echo  (Istege bagli) Kiyafet turunu fotograftan otomatik tanimak icin Claude API anahtari.
+echo  console.anthropic.com - API Keys bolumunden alinir. Renk tahmini anahtarsiz da calisir.
+echo  Istemiyorsan sadece Enter'a bas; bir daha sorulmaz.
+set "CLAUDE_KEY="
+set /p "CLAUDE_KEY=  Claude anahtari: "
+if "%CLAUDE_KEY%"=="" (
+  >.tanima-soruldu echo sorma
+  goto tanima_tamam
+)
+>>.env.local echo ANTHROPIC_API_KEY=%CLAUDE_KEY%
+echo  Claude anahtari bu bilgisayara kaydedildi (.env.local). Kimseyle paylasma.
+:tanima_tamam
 echo.
 echo  Birazdan bir QR kod cikacak. iPhone Kamera uygulamasiyla okut.
 echo  Bilgisayar ve telefon ayni Wi-Fi agina bagli olmali.

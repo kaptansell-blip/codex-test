@@ -87,7 +87,16 @@ export default function Today() {
 
   return (
     <>
-      <Stack.Screen options={{ title: greeting(now) }} />
+      <Stack.Screen
+        options={{
+          title: greeting(now),
+          headerRight: () => (
+            <Pressable accessibilityRole="button" accessibilityLabel="Kombinlerim: favoriler ve geçmiş" hitSlop={10} onPress={() => router.push('/looks')}>
+              <SymbolView name="heart" size={21} tintColor={p.accent} />
+            </Pressable>
+          ),
+        }}
+      />
       <Screen>
         <View style={styles.weatherRow}>
           <T variant="caption" style={{ textTransform: 'capitalize' }}>

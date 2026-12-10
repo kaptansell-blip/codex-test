@@ -21,7 +21,7 @@ export function PrepareButton({ outfits, label }: { outfits: Item[][]; label: st
   // Aynı kombin iki kez sayılmasın; fotoğrafı hâlâ düzeltilen parçası olanlar beklesin.
   const seen = new Set<string>();
   const list = outfits
-    .map((o) => tryOnCandidates(o))
+    .map((o) => tryOnCandidates(o, profile.tryOnShoes))
     .filter((pcs) => pcs.length && !pcs.some((i) => i.cleaning))
     .filter((pcs) => {
       const k = cacheKey(model.id, pcs);

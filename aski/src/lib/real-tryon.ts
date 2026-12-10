@@ -21,8 +21,9 @@ const CACHE_MAX = 60;
 const ORDER: Category[] = ['bottom', 'top', 'outer'];
 
 /** Mankene giydirilebilen parçalar: fotoğrafı olan alt, üst ve dış giyim (bu sırayla). */
-export function tryOnCandidates(items: Item[]): Item[] {
-  return ORDER.flatMap((c) => items.filter((i) => categoryOf(i.kind) === c && i.photoUri).slice(0, 1));
+export function tryOnCandidates(items: Item[], withShoes = false): Item[] {
+  const order: Category[] = withShoes ? [...ORDER, 'shoes'] : ORDER;
+  return order.flatMap((c) => items.filter((i) => categoryOf(i.kind) === c && i.photoUri).slice(0, 1));
 }
 
 /** Bir parça giydirme 2 kredi; kredi başına yaklaşık 0,075 $. Parça başına ~15 sn. */
