@@ -61,6 +61,8 @@ type Store = Persisted & {
   renderVersion: number;
   /** Kombini arka planda giydirmeye başlar (kuyruk: sırayla) */
   renderTryOn: (modelId: RealModelId, pieces: Item[]) => void;
+  /** Sırada bekleyen giydirmeleri iptal eder (çalışan bitince durur) */
+  cancelRenders: () => void;
   /** Giydirilmiş kombini favorilere / geçmişe kaydeder */
   saveLook: (look: { itemIds: string[]; modelId: string; key: string; image: string }, mark: 'favorite' | 'worn') => Promise<void>;
   setFavorite: (id: string, favorite: boolean) => void;
@@ -274,28 +276,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [data.looks]);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const inQueue = useRef(new Set<string>());
+  const cancelled = useRef(new Set<string>());
+  const cancelRenders = useCallback(() => {
+    setRenders((r) => {
+      const rest: Record<string, RenderState> = {};
+      for (const [k, v] of Object.entries(r)) {
+        if (v === 'queued') cancelled.current.add(k);
+        else rest[k] = v;
+      }
+      return rest;
+    });
+  }, []);
   const renderTryOn = useCallback((modelId: RealModelId, pieces: Item[]) => {
     const key = cacheKey(modelId, pieces);
     if (!pieces.length || inQueue.current.has(key)) return;
     inQueue.current.add(key);
     setRenders((r) => ({ ...r, [key]: 'queued' }));
+    cancelled.current.delete(key);
     queue.current = queue.current.then(async () => {
+      if (cancelled.current.has(key)) {
+        cancelled.current.delete(key);
+        inQueue.current.delete(key);
+        return;
+      }
       setRenders((r) => ({ ...r, [key]: 'running' }));
       try {
         await realTryOn(modelId, pieces);
         setRenders(({ [key]: _done, ...rest }) => rest);
         setRenderVersion((v) => v + 1);
       } catch (e) {
-        setRenders((r) => ({ ...r, [key]: { error: e instanceof Error ? e.message : 'Giydirme yapılamadı.' } }));
+        const message = e instanceof Error ? e.message : 'Giydirme yapılamadı.';
+        setRenders((r) => ({ ...r, [key]: { error: message } }));
+        // Kredi bittiyse ya da sunucuya ulaşılamıyorsa sıradakileri boşuna deneme.
+        if (/kredi|ulaşılamadı|anahtar/i.test(message)) cancelRenders();
       } finally {
         inQueue.current.delete(key);
       }
     });
-  }, []);
+  }, [cancelRenders]);
 
   const value = useMemo<Store>(
-    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, saveLook, setFavorite, removeLook, setTryOnIds }),
-    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, saveLook, setFavorite, removeLook, setTryOnIds]
+    () => ({ ...data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, cancelRenders, saveLook, setFavorite, removeLook, setTryOnIds }),
+    [data, ready, weather, forecast, addItem, removeItem, updateItem, updateProfile, markWorn, giveFeedback, resetAll, tryOn, toggleTryOn, clearTryOn, renders, renderVersion, renderTryOn, cancelRenders, saveLook, setFavorite, removeLook, setTryOnIds]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

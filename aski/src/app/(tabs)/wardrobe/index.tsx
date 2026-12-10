@@ -165,6 +165,24 @@ export default function Wardrobe() {
           <SymbolView name="chevron.right" size={16} tintColor={p.onAccent} weight="semibold" />
         </Pressable>
 
+        {items.some((i) => i.photoUri) && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mankende dene, tüm kombinasyonlar"
+            onPress={() => {
+              tap();
+              router.push('/try-on');
+            }}
+            style={({ pressed }) => [styles.tryAll, { backgroundColor: p.card, borderColor: p.separator, opacity: pressed ? 0.8 : 1 }]}>
+            <SymbolView name="figure.stand" size={22} tintColor={p.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: p.text, fontSize: 16, fontWeight: '700' }}>Mankende dene</Text>
+              <Text style={{ color: p.textSecondary, fontSize: 13 }}>Tüm kombinasyonları hazırla, dokunarak değiştir</Text>
+            </View>
+            <SymbolView name="chevron.right" size={15} tintColor={p.textSecondary} weight="semibold" />
+          </Pressable>
+        )}
+
         <View style={[styles.search, { backgroundColor: p.card, borderColor: p.separator }]}>
           <SymbolView name="magnifyingglass" size={17} tintColor={p.textSecondary} />
           <TextInput
@@ -397,6 +415,15 @@ function Slot({
 }
 
 const styles = StyleSheet.create({
+  tryAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderCurve: 'continuous',
+  },
   addHero: {
     flexDirection: 'row',
     alignItems: 'center',

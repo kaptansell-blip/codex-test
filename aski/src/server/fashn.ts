@@ -68,3 +68,9 @@ export function errorResponse(e: unknown) {
   const err = e instanceof FashnError ? e : new FashnError('network', 'FASHN sunucusuna ulaşılamadı.');
   return Response.json({ error: err.code, message: err.message }, { status: err.status });
 }
+
+/** FASHN hesabındaki kalan kredi. */
+export async function fashnCredits(): Promise<number> {
+  const json = await call(apiKey(), '/credits');
+  return Number(json?.credits?.total ?? 0);
+}

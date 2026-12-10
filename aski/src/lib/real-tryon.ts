@@ -17,7 +17,7 @@ import { runServerJob } from '@/lib/server-job';
 import type { Category, Item } from '@/lib/types';
 
 const CACHE_KEY = 'aski/tryon-cache-v2';
-const CACHE_MAX = 60;
+const CACHE_MAX = 500; // tüm kombinasyonları önceden hazırlamaya yetsin (~150 KB/fotoğraf)
 const ORDER: Category[] = ['bottom', 'top', 'outer'];
 
 /** Mankene giydirilebilen parçalar: fotoğrafı olan alt, üst ve dış giyim (bu sırayla). */
@@ -125,4 +125,26 @@ export async function realTryOn(modelId: RealModelId, pieces: Item[]): Promise<s
   }
   saveCache();
   return last;
+}
+
+/**
+ * Gardıroptaki tüm kombinasyonlar: her alt × her üst × her dış giyim (× ayakkabı).
+ * Dış giyimsiz (ve ayakkabısız) hâller ara adım olarak zaten oluştuğu için ayrıca sayılmaz.
+ */
+export function allCombos(items: Item[], withShoes = false): Item[][] {
+  const order: Category[] = withShoes ? [...ORDER, 'shoes'] : ORDER;
+  const groups = order
+    .map((c) => items.filter((i) => categoryOf(i.kind) === c && i.photoUri && !i.cleaning))
+    .filter((g) => g.length > 0);
+  if (!groups.length) return [];
+  return groups.reduce<Item[][]>((acc, g) => acc.flatMap((combo) => g.map((it) => [...combo, it])), [[]]);
+}
+
+/** Bu kombinlerin giydirilmemiş adımları (ortak ara adımlar bir kez sayılır). */
+export async function missingSteps(modelId: RealModelId, combos: Item[][]): Promise<number> {
+  const keys = new Set<string>();
+  for (const combo of combos) for (let i = 1; i <= combo.length; i++) keys.add(cacheKey(modelId, combo.slice(0, i)));
+  let missing = 0;
+  for (const k of keys) if (!(await cachedTryOn(k))) missing++;
+  return missing;
 }
