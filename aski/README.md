@@ -87,6 +87,17 @@ giydirme için FASHN'a gönderilir.
   dendiğinde giydirilmiş kombin tarihiyle geçmişe kaydedilir. Bugün ve Gardırop ekranlarındaki kalp
   simgesinden açılır; oradan paylaşılabilir ya da tekrar mankende denenebilir.
 
+## Kredisiz kombin birleştirme
+
+Her kıyafet mankene **yalnızca bir kez, tek başına** giydirilir (FASHN, 2 kredi). FASHN mankenin
+geri kalanını neredeyse piksel piksel aynı bıraktığı için, giydirmede "mankene göre değişen bölge"
+o kıyafetin kendisidir. Bilgisayardaki sunucu (`/api/compose`, `src/server/compose.ts`) bu bölgeleri
+katman katman birleştirir: alt giydirmesi zemin, üstüne üst kıyafet, dış giyim ve ayakkabı.
+Birleştirme kredisizdir ve yaklaşık 1 saniye sürer.
+
+Örnek: 3 pantolon, 4 gömlek, 4 kaban = 11 kıyafet × 2 = **22 kredi**; 48 kombinin hepsi kredisiz.
+Sonradan eklenen bir tişört yalnızca 2 kredi tutar.
+
 ## Kombin motoru
 
 `src/lib/stylist.ts` içindeki kurallar: renk uyumu (nötr taban + tek vurgu, açık–koyu kontrast,

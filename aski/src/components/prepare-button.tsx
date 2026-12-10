@@ -8,7 +8,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 
 import { tap } from '@/components/ui';
 import { realModelFor } from '@/lib/real-model';
-import { cacheKey, CREDITS_PER_PIECE, piecesToRender, SECONDS_PER_PIECE, tryOnCandidates, USD_PER_CREDIT } from '@/lib/real-tryon';
+import { cacheKey, CREDITS_PER_PIECE, SECONDS_PER_PIECE, tryOnCandidates, unrenderedPieces, USD_PER_CREDIT } from '@/lib/real-tryon';
 import type { Item } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { Radius, Space, usePalette } from '@/theme';
@@ -31,22 +31,25 @@ export function PrepareButton({ outfits, label }: { outfits: Item[][]; label: st
     });
   const listKey = list.map((pcs) => cacheKey(model.id, pcs)).join(';');
 
-  const [missing, setMissing] = useState<number[]>([]);
+  // Her kıyafet bir kez giydirilir; ortak parçalar bir kez sayılır.
+  const unique = [...new Map(list.flat().map((i) => [i.id, i])).values()];
+  const [missingItems, setMissingItems] = useState<Item[]>([]);
   useEffect(() => {
     let alive = true;
-    Promise.all(list.map((pcs) => piecesToRender(model.id, pcs))).then((m) => alive && setMissing(m));
+    unrenderedPieces(model.id, unique).then((m) => alive && setMissingItems(m));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, renderVersion]);
 
-  const busy = list.filter((pcs) => {
-    const s = renders[cacheKey(model.id, pcs)];
+  const missingIds = new Set(missingItems.map((i) => i.id));
+  const busy = missingItems.filter((i) => {
+    const s = renders[cacheKey(model.id, [i])];
     return s === 'queued' || s === 'running';
   }).length;
-  const todo = list.filter((_, i) => (missing[i] ?? 0) > 0);
-  const pieces = missing.reduce((a, b) => a + b, 0);
+  const todo = list.filter((pcs) => pcs.some((i) => missingIds.has(i.id)));
+  const pieces = missingItems.length;
   const ready = list.length - todo.length;
 
   if (!list.length) return null;
@@ -57,10 +60,10 @@ export function PrepareButton({ outfits, label }: { outfits: Item[][]; label: st
     const minutes = Math.max(1, Math.round((pieces * SECONDS_PER_PIECE) / 60));
     Alert.alert(
       label,
-      `${todo.length} kombin sıraya girecek (${pieces} parça).\nToplam ${credits} FASHN kredisi (~${(credits * USD_PER_CREDIT).toFixed(2)} $), yaklaşık ${minutes} dakika.\n\nUygulamayı kullanmaya devam edebilirsin; her kombin hazır oldukça görünür.`,
+      `${pieces} kıyafet mankene birer kez giydirilecek; ${todo.length} kombin bunlarla hazır olur.\nToplam ${credits} FASHN kredisi (~${(credits * USD_PER_CREDIT).toFixed(2)} $), yaklaşık ${minutes} dakika.\n\nUygulamayı kullanmaya devam edebilirsin; her kombin hazır oldukça görünür.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Hazırla', onPress: () => list.forEach((pcs, i) => (missing[i] ?? 0) > 0 && renderTryOn(model.id, pcs)) },
+        { text: 'Hazırla', onPress: () => missingItems.forEach((it) => renderTryOn(model.id, [it])) },
       ]
     );
   };
@@ -85,7 +88,7 @@ export function PrepareButton({ outfits, label }: { outfits: Item[][]; label: st
       <SymbolView name={done ? 'checkmark.circle.fill' : 'arrow.down.circle'} size={22} tintColor={p.accent} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: p.text, fontWeight: '700', fontSize: 15 }}>
-          {busy > 0 ? `Hazırlanıyor… (${busy} kombin sırada)` : done ? 'Hepsi hazır' : label}
+          {busy > 0 ? `Hazırlanıyor… (${busy} kıyafet sırada)` : done ? 'Hepsi hazır' : label}
         </Text>
         <Text style={{ color: p.textSecondary, fontSize: 13 }}>
           {done

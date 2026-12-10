@@ -1,10 +1,10 @@
 /**
  * Telefon tarafı giydirme.
  *
- * - Parçalar sırayla giydirilir: alt → üst → dış giyim.
- * - Her ara adım (yalnız alt, alt + üst, …) telefonda dosya olarak saklanır. Sadece üst ya da
- *   dış giyim değişirse giydirme kayıtlı ara adımdan devam eder: daha az bekleme, daha az kredi.
- * - Aynı manken + aynı parçalar tekrar istenirse anında gelir.
+ * - Her kıyafet mankene yalnızca BİR KEZ, tek başına giydirilir (FASHN, 2 kredi).
+ * - Kombinler bu tek parça giydirmelerinin bilgisayarda katman katman birleştirilmesiyle
+ *   oluşur (alt → üst → dış giyim → ayakkabı): kredisiz, yaklaşık 1 saniye.
+ * - Sonuçlar telefonda saklanır; aynı kombin tekrar istenirse anında gelir.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File } from 'expo-file-system';
@@ -74,49 +74,28 @@ export async function cachedTryOn(key: string): Promise<string | undefined> {
   return kept && exists(kept) ? kept : undefined;
 }
 
-/** Kayıtlı en uzun ara adım: kaç parça hazır, o adımın fotoğrafı. */
-async function bestPrefix(modelId: RealModelId, pieces: Item[]) {
-  for (let i = pieces.length; i > 0; i--) {
-    const hit = await cachedTryOn(cacheKey(modelId, pieces.slice(0, i)));
-    if (hit) return { done: i, uri: hit };
-  }
-  return { done: 0, uri: undefined as string | undefined };
-}
+/** Parçanın mankene tek başına giydirilmiş hâlinin anahtarı. */
+const singleKey = (modelId: RealModelId, item: Item) => cacheKey(modelId, [item]);
 
-/** Bu kombin için henüz giydirilmemiş parça sayısı (kredi ve süre tahmini için). */
+/** Bu kombin için henüz mankene hiç giydirilmemiş parça sayısı (her parça bir kez giydirilir). */
 export async function piecesToRender(modelId: RealModelId, pieces: Item[]) {
-  return pieces.length - (await bestPrefix(modelId, pieces)).done;
+  if (await cachedTryOn(cacheKey(modelId, pieces))) return 0;
+  let n = 0;
+  for (const p of pieces) if (!(await cachedTryOn(singleKey(modelId, p)))) n++;
+  return n;
 }
 
 async function toDataUri(uri: string, width: number) {
-  const r = await manipulateAsync(uri, [{ resize: { width } }], { base64: true, compress: 0.85, format: SaveFormat.JPEG });
+  const r = await manipulateAsync(uri, [{ resize: { width } }], { base64: true, compress: 0.9, format: SaveFormat.JPEG });
   return `data:image/jpeg;base64,${r.base64}`;
 }
 
-export async function realTryOn(modelId: RealModelId, pieces: Item[]): Promise<string> {
-  const { done, uri } = await bestPrefix(modelId, pieces);
-  if (done === pieces.length && uri) return uri;
-
-  const rest = pieces.slice(done);
-  const garments = await Promise.all(rest.map((p) => toDataUri(p.photoUri!, 768)));
-  const start = uri ? await toDataUri(uri, 832) : undefined;
-
-  const { images } = await runServerJob<{ images?: string[] }>(
-    '/api/tryon',
-    { modelId, garments, ...(start ? { start } : {}) },
-    60 + rest.length * 90
-  );
-  if (!images?.length) throw new Error('Giydirme yapılamadı.');
-
+async function remember(key: string, image: string) {
   const c = await cache();
-  let last = '';
-  for (let j = 0; j < images.length; j++) {
-    last = await persistPhoto(images[j], 'tryon');
-    const key = cacheKey(modelId, pieces.slice(0, done + j + 1));
-    if (c[key]) deletePhoto(c[key]);
-    delete c[key];
-    c[key] = last;
-  }
+  const uri = await persistPhoto(image, 'tryon');
+  if (c[key]) deletePhoto(c[key]);
+  delete c[key];
+  c[key] = uri;
   // En eskileri sil
   const keys = Object.keys(c);
   for (const k of keys.slice(0, Math.max(0, keys.length - CACHE_MAX))) {
@@ -124,27 +103,70 @@ export async function realTryOn(modelId: RealModelId, pieces: Item[]): Promise<s
     delete c[k];
   }
   saveCache();
-  return last;
+  return uri;
+}
+
+/** Tek parçayı mankene giydirir (FASHN, 2 kredi). Zaten varsa kayıttan döner. */
+export async function renderSingle(modelId: RealModelId, item: Item): Promise<string> {
+  const key = singleKey(modelId, item);
+  const hit = await cachedTryOn(key);
+  if (hit) return hit;
+  const garment = await toDataUri(item.photoUri!, 768);
+  const { images } = await runServerJob<{ images?: string[] }>('/api/tryon', { modelId, garments: [garment] }, 150);
+  if (!images?.[0]) throw new Error('Giydirme yapılamadı.');
+  return remember(key, images[0]);
 }
 
 /**
- * Gardıroptaki tüm kombinasyonlar: her alt × her üst × her dış giyim (× ayakkabı).
- * Dış giyimsiz (ve ayakkabısız) hâller ara adım olarak zaten oluştuğu için ayrıca sayılmaz.
+ * Tek tek giydirilmiş parçaları bilgisayarda birleştirir (kredisiz, ~1 sn).
+ * Parçalardan biri henüz giydirilmemişse undefined döner.
  */
-export function allCombos(items: Item[], withShoes = false): Item[][] {
-  const order: Category[] = withShoes ? [...ORDER, 'shoes'] : ORDER;
-  const groups = order
-    .map((c) => items.filter((i) => categoryOf(i.kind) === c && i.photoUri && !i.cleaning))
-    .filter((g) => g.length > 0);
-  if (!groups.length) return [];
-  return groups.reduce<Item[][]>((acc, g) => acc.flatMap((combo) => g.map((it) => [...combo, it])), [[]]);
+export async function composeTryOn(modelId: RealModelId, pieces: Item[]): Promise<string | undefined> {
+  const key = cacheKey(modelId, pieces);
+  const hit = await cachedTryOn(key);
+  if (hit) return hit;
+  const singles: string[] = [];
+  for (const p of pieces) {
+    const s = await cachedTryOn(singleKey(modelId, p));
+    if (!s) return undefined;
+    singles.push(s);
+  }
+  if (pieces.length === 1) return singles[0];
+  // Alt parça zemin olur; üst, dış giyim ve ayakkabı sırayla üstüne bindirilir.
+  const hasGround = categoryOf(pieces[0].kind) === 'bottom';
+  const uris = await Promise.all(singles.map((u) => toDataUri(u, 848)));
+  let res: Response;
+  try {
+    res = await fetch('/api/compose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId, ground: hasGround ? uris[0] : undefined, layers: hasGround ? uris.slice(1) : uris }),
+    });
+  } catch {
+    throw new Error('Bilgisayardaki Askı sunucusuna ulaşılamadı. BASLAT penceresi açık mı?');
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.image) throw new Error(json.message ?? 'Kombin birleştirilemedi.');
+  return remember(key, json.image);
 }
 
-/** Bu kombinlerin giydirilmemiş adımları (ortak ara adımlar bir kez sayılır). */
-export async function missingSteps(modelId: RealModelId, combos: Item[][]): Promise<number> {
-  const keys = new Set<string>();
-  for (const combo of combos) for (let i = 1; i <= combo.length; i++) keys.add(cacheKey(modelId, combo.slice(0, i)));
-  let missing = 0;
-  for (const k of keys) if (!(await cachedTryOn(k))) missing++;
-  return missing;
+/** Eksik parçaları tek tek giydirir, sonra kombini birleştirir. */
+export async function realTryOn(modelId: RealModelId, pieces: Item[]): Promise<string> {
+  for (const p of pieces) await renderSingle(modelId, p);
+  const out = await composeTryOn(modelId, pieces);
+  if (!out) throw new Error('Giydirme yapılamadı.');
+  return out;
+}
+
+/** Mankene giydirilebilen tüm parçalar (her biri bir kez giydirilir). */
+export function wardrobePieces(items: Item[], withShoes = false): Item[] {
+  const order: Category[] = withShoes ? [...ORDER, 'shoes'] : ORDER;
+  return order.flatMap((c) => items.filter((i) => categoryOf(i.kind) === c && i.photoUri && !i.cleaning));
+}
+
+/** Henüz mankene giydirilmemiş parçalar. */
+export async function unrenderedPieces(modelId: RealModelId, pieces: Item[]): Promise<Item[]> {
+  const out: Item[] = [];
+  for (const p of pieces) if (!(await cachedTryOn(singleKey(modelId, p)))) out.push(p);
+  return out;
 }

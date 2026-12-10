@@ -13,6 +13,7 @@ import { realModelFor } from '@/lib/real-model';
 import {
   cachedTryOn,
   cacheKey,
+  composeTryOn,
   CREDITS_PER_PIECE,
   piecesToRender,
   SECONDS_PER_PIECE,
@@ -30,7 +31,7 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
   const pieces = tryOnCandidates(items, profile.tryOnShoes);
   const key = cacheKey(model.id, pieces);
   const status = renders[key];
-  const loading = status === 'queued' || status === 'running';
+  const queuedOrRunning = status === 'queued' || status === 'running';
   const error = typeof status === 'object' ? status.error : undefined;
   const preparing = pieces.some((i) => i.cleaning);
 
@@ -38,6 +39,9 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
   const [plain, setPlain] = useState(false);
   const [toRender, setToRender] = useState(pieces.length);
   const [zoom, setZoom] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [composeError, setComposeError] = useState<string | undefined>();
+  const loading = queuedOrRunning || composing;
 
   // Kombin değişince ya da arka planda bir giydirme bitince kayıttan oku.
   useEffect(() => {
@@ -47,8 +51,27 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
       setImage(undefined);
       return;
     }
-    cachedTryOn(key).then((hit) => alive && setImage(hit));
-    piecesToRender(model.id, pieces).then((n) => alive && setToRender(n));
+    setComposeError(undefined);
+    (async () => {
+      const hit = await cachedTryOn(key);
+      if (!alive) return;
+      setImage(hit);
+      const n = await piecesToRender(model.id, pieces);
+      if (!alive) return;
+      setToRender(n);
+      // Tüm parçalar daha önce giydirildiyse kombini kredisiz birleştir.
+      if (!hit && n === 0 && pieces.length > 1) {
+        setComposing(true);
+        try {
+          const out = await composeTryOn(model.id, pieces);
+          if (alive) setImage(out);
+        } catch (e) {
+          if (alive) setComposeError(e instanceof Error ? e.message : 'Kombin birleştirilemedi.');
+        } finally {
+          if (alive) setComposing(false);
+        }
+      }
+    })();
     return () => {
       alive = false;
     };
@@ -62,8 +85,9 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
     Alert.alert(
       'Mankene giydir',
       `${pieces.map((x) => x.name).join(', ')}\n\n` +
-        (reused > 0 ? `${reused} parça daha önce giydirilmişti, oradan devam edeceğim.\n` : '') +
+        (reused > 0 ? `${reused} parça mankene daha önce giydirilmişti, onlar için kredi gitmez.\n` : '') +
         `Yaklaşık ${toRender * SECONDS_PER_PIECE} saniye, ${credits} FASHN kredisi (~${(credits * USD_PER_CREDIT).toFixed(2)} $).\n\n` +
+        'Her kıyafet mankene yalnızca bir kez giydirilir; sonra bütün kombinlerinde kredisiz kullanılır.\n\n' +
         'Beklemen gerekmez: başka ekrana geçebilirsin, hazır olunca burada olacak.',
       [
         { text: 'Vazgeç', style: 'cancel' },
@@ -107,10 +131,12 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
         {loading && (
           <View style={styles.overlay}>
             <ActivityIndicator color="#fff" size="large" />
-            <Text style={styles.overlayText}>{status === 'queued' ? 'Sırada bekliyor…' : 'Manken giyiniyor…'}</Text>
-            <Text style={[styles.overlayText, { fontSize: 13, fontWeight: '500', textAlign: 'center', paddingHorizontal: 24 }]}>
-              Yaklaşık {Math.max(1, toRender) * SECONDS_PER_PIECE} saniye. Başka ekrana geçebilirsin.
-            </Text>
+            <Text style={styles.overlayText}>{composing ? 'Kombin hazırlanıyor…' : status === 'queued' ? 'Sırada bekliyor…' : 'Manken giyiniyor…'}</Text>
+            {!composing && (
+              <Text style={[styles.overlayText, { fontSize: 13, fontWeight: '500', textAlign: 'center', paddingHorizontal: 24 }]}>
+                Yaklaşık {Math.max(1, toRender) * SECONDS_PER_PIECE} saniye. Başka ekrana geçebilirsin.
+              </Text>
+            )}
           </View>
         )}
         {shown && !loading && (
@@ -130,7 +156,7 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
         )}
       </View>
 
-      {error && <Text style={{ color: '#B3261E', fontSize: 14 }}>{error}</Text>}
+      {(error ?? composeError) && <Text style={{ color: '#B3261E', fontSize: 14 }}>{error ?? composeError}</Text>}
 
       {preparing && !image && (
         <Text style={{ color: p.textSecondary, fontSize: 14 }}>Kıyafet fotoğrafları hâlâ düzeltiliyor; bitince giydirebilirsin.</Text>
