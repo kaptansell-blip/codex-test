@@ -33,11 +33,14 @@ async function call(key: string, path: string, body?: unknown): Promise<any> {
   });
   const json = await res.json().catch(() => ({}));
   if (res.status === 401 || res.status === 403) throw new FashnError('key', 'FASHN anahtarı geçersiz.', 401);
+  // Kredi bitince FASHN 429 da döndürebiliyor; bu yüzden önce kredi hatasına bak.
+  if (/credit/i.test(`${json?.error ?? ''} ${json?.message ?? ''}`)) {
+    throw new FashnError('credits', 'FASHN kredin bitti. fashn.ai hesabından kredi yükleyince tekrar dene.', 402);
+  }
   if (res.status === 429) throw new FashnError('busy', 'Çok fazla istek var, biraz sonra tekrar dene.', 429);
   if (!res.ok || json?.error) {
     const msg = String(json?.message ?? json?.error ?? res.status);
-    if (/credit/i.test(msg)) throw new FashnError('credits', 'FASHN kredisi bitti.', 402);
-    throw new FashnError('fashn', `FASHN hatası: ${msg}`);
+        throw new FashnError('fashn', `FASHN hatası: ${msg}`);
   }
   return json;
 }
