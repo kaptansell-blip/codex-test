@@ -5,7 +5,7 @@ import { categoryOf } from '@/lib/garments';
 import { colorInfo } from '@/lib/colors';
 import { cleanGarmentPhoto, deletePhoto, guessGarment, persistPhoto } from '@/lib/photos';
 import { realModelFor, type RealModelId } from '@/lib/real-model';
-import { cachedTryOn, cacheKey, realTryOn, tryOnCandidates } from '@/lib/real-tryon';
+import { cachedTryOn, cacheKey, realTryOn, setSavedTryOns, tryOnCandidates } from '@/lib/real-tryon';
 import type { DayForecast, Item, Profile, SavedLook, WearRecord, Weather } from '@/lib/types';
 import { fetchWeather, SAMPLE_WEATHER, sampleForecast } from '@/lib/weather';
 
@@ -32,7 +32,13 @@ const DEFAULT_PROFILE: Profile = {
 
 const INITIAL: Persisted = { items: [], profile: DEFAULT_PROFILE, history: [], feedback: [], looks: [] };
 const MAX_HISTORY_LOOKS = 60;
-const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** Fotoğraf değiştiyse sürümü artır (eski giydirmeler artık bu parçaya ait sayılmaz). */
+function withPatch(i: Item, patch: Partial<Item>): Item {
+  const next = { ...i, ...patch };
+  if (patch.photoUri && patch.photoUri !== i.photoUri) next.photoRev = (i.photoRev ?? 0) + 1;
+  return next;
+}
 
 type Store = Persisted & {
   ready: boolean;
@@ -56,7 +62,7 @@ type Store = Persisted & {
   /** Kombini arka planda giydirmeye başlar (kuyruk: sırayla) */
   renderTryOn: (modelId: RealModelId, pieces: Item[]) => void;
   /** Giydirilmiş kombini favorilere / geçmişe kaydeder */
-  saveLook: (look: { itemIds: string[]; modelId: string; image: string }, mark: 'favorite' | 'worn') => Promise<void>;
+  saveLook: (look: { itemIds: string[]; modelId: string; key: string; image: string }, mark: 'favorite' | 'worn') => Promise<void>;
   setFavorite: (id: string, favorite: boolean) => void;
   removeLook: (id: string) => void;
   /** Mankende deneme seçimini verilen parçalarla değiştirir */
@@ -80,7 +86,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(raw) as Partial<Persisted>;
           // Yalnızca fotoğrafı olan gerçek kıyafetler kalır (eski örnek/çizim parçalar atılır).
           const items = (parsed.items ?? []).filter((i) => !!i.photoUri);
-          setData({ ...INITIAL, ...parsed, items, profile: { ...DEFAULT_PROFILE, ...parsed.profile } });
+          // Eski kayıtlı kombinlere giydirme anahtarı ekle (o zamanki biçim: manken|parçalar).
+          const looks = (parsed.looks ?? []).map((l) => (l.key ? l : { ...l, key: `${l.modelId}|${l.itemIds.join(',')}` }));
+          setData({ ...INITIAL, ...parsed, items, looks, profile: { ...DEFAULT_PROFILE, ...parsed.profile } });
         }
       })
       .catch(() => {})
@@ -104,7 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback((item: Item) => setData((d) => ({ ...d, items: [item, ...d.items] })), []);
   const updateItem = useCallback(
     (id: string, patch: Partial<Item>) =>
-      setData((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
+      setData((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? withPatch(i, patch) : i)) })),
     []
   );
   const removeItem = useCallback((id: string) => setData((d) => ({ ...d, items: d.items.filter((i) => i.id !== id) })), []);
@@ -113,9 +121,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     []
   );
   const saveLook = useCallback(
-    async (look: { itemIds: string[]; modelId: string; image: string }, mark: 'favorite' | 'worn') => {
+    async (look: { itemIds: string[]; modelId: string; key: string; image: string }, mark: 'favorite' | 'worn') => {
       const now = new Date().toISOString();
-      const find = (looks: SavedLook[]) => looks.find((l) => l.modelId === look.modelId && sameIds(l.itemIds, look.itemIds));
+      const find = (looks: SavedLook[]) => looks.find((l) => l.key === look.key);
       const existing = find(dataRef.current.looks);
       if (existing) {
         const id = existing.id;
@@ -128,6 +136,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         id: `l-${Date.now()}`,
         itemIds: look.itemIds,
         modelId: look.modelId,
+        key: look.key,
         imageUri,
         date: now,
         favorite: mark === 'favorite',
@@ -177,8 +186,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const model = realModelFor(profile.gender, profile.heightCm, profile.weightKg);
       const pieces = tryOnCandidates(items.filter((i) => itemIds.includes(i.id)), profile.tryOnShoes);
       if (!pieces.length) return;
-      cachedTryOn(cacheKey(model.id, pieces)).then((image) => {
-        if (image) saveLook({ itemIds: pieces.map((i) => i.id), modelId: model.id, image }, 'worn').catch(() => {});
+      const key = cacheKey(model.id, pieces);
+      cachedTryOn(key).then((image) => {
+        if (image) saveLook({ itemIds: pieces.map((i) => i.id), modelId: model.id, key, image }, 'worn').catch(() => {});
       });
     },
     [saveLook]
@@ -239,7 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               if (i.id !== it.id) return i;
               // Bu arada yeni fotoğraf seçildiyse eski sonucu atla; yenisi sırayla işlenecek.
               if (i.photoUri !== original) return { ...i };
-              const next: Item = { ...i, ...patch };
+              const next: Item = withPatch(i, patch);
               // Kullanıcı bu arada rengi elle değiştirdiyse (autoColor kalkmış olur) dokunma.
               if (recolor && i.autoColor) {
                 const oldName = colorInfo(i.color).name;
@@ -257,6 +267,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // --- Arka planda giydirme: sırayla çalışan kuyruk (aynı alt/üst ara adımları yeniden kullanılsın).
   const [renders, setRenders] = useState<Record<string, RenderState>>({});
   const [renderVersion, setRenderVersion] = useState(0);
+  // Favori/Geçmiş fotoğrafları da giydirme kaydı gibi kullanılsın (kredisiz tekrar gösterim).
+  useEffect(() => {
+    setSavedTryOns(Object.fromEntries(data.looks.filter((l) => l.key).map((l) => [l.key!, l.imageUri])));
+    setRenderVersion((v) => v + 1);
+  }, [data.looks]);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const inQueue = useRef(new Set<string>());
   const renderTryOn = useCallback((modelId: RealModelId, pieces: Item[]) => {

@@ -39,6 +39,8 @@ export type Item = {
   cleaning?: boolean;
   /** Düzeltme başarısız olduysa nedeni */
   cleanError?: string;
+  /** Fotoğraf her değiştiğinde artar; eski giydirmeler yeni fotoğrafla karışmasın diye */
+  photoRev?: number;
   /** Renk fotoğraftan otomatik bulundu; düzeltilmiş fotoğrafla bir kez daha kontrol edilir */
   autoColor?: boolean;
   createdAt: string;
@@ -67,6 +69,8 @@ export type SavedLook = {
   id: string;
   itemIds: string[];
   modelId: string;
+  /** Giydirme kaydı anahtarı (manken + parçalar + fotoğraf sürümleri) */
+  key?: string;
   /** Uygulamanın kalıcı klasöründeki fotoğraf */
   imageUri: string;
   /** Son kaydedilme/giyilme tarihi (ISO) */

@@ -74,13 +74,13 @@ export function RealStage({ items, height }: { items: Item[]; height: number }) 
 
   const shown = image && !plain ? image : undefined;
   const ids = pieces.map((i) => i.id);
-  const saved = looks.find((l) => l.modelId === model.id && l.itemIds.length === ids.length && l.itemIds.every((x) => ids.includes(x)));
+  const saved = looks.find((l) => l.key === key);
   const isFav = !!saved?.favorite;
   const toggleFav = () => {
     if (!image) return;
     tap();
     if (saved && isFav) setFavorite(saved.id, false);
-    else saveLook({ itemIds: ids, modelId: model.id, image }, 'favorite').catch(() => Alert.alert('Kaydedilemedi', 'Fotoğraf kaydedilemedi, tekrar dene.'));
+    else saveLook({ itemIds: ids, modelId: model.id, key, image }, 'favorite').catch(() => Alert.alert('Kaydedilemedi', 'Fotoğraf kaydedilemedi, tekrar dene.'));
   };
   const missing = items.length - pieces.length;
 

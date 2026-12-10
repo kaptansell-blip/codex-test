@@ -46,7 +46,18 @@ function saveCache() {
   AsyncStorage.setItem(CACHE_KEY, JSON.stringify(memory ?? {})).catch(() => {});
 }
 
-export const cacheKey = (modelId: RealModelId, pieces: Item[]) => `${modelId}|${pieces.map((p) => p.id).join(',')}`;
+/**
+ * Manken + parçalar (+ fotoğrafı değişmiş parçaların sürümü). Fotoğrafı hiç değişmemiş
+ * parçalarda eski biçim korunur, böylece önceki giydirmeler geçerli kalır.
+ */
+export const cacheKey = (modelId: RealModelId | string, pieces: Item[]) =>
+  `${modelId}|${pieces.map((p) => (p.photoRev ? `${p.id}~${p.photoRev}` : p.id)).join(',')}`;
+
+/** Favoriler ve Geçmiş'te saklanan fotoğraflar: giydirme kaydı silinse de bunlar kullanılır. */
+let saved: Record<string, string> = {};
+export function setSavedTryOns(map: Record<string, string>) {
+  saved = map;
+}
 
 function exists(uri: string) {
   try {
@@ -58,7 +69,9 @@ function exists(uri: string) {
 
 export async function cachedTryOn(key: string): Promise<string | undefined> {
   const uri = (await cache())[key];
-  return uri && exists(uri) ? uri : undefined;
+  if (uri && exists(uri)) return uri;
+  const kept = saved[key];
+  return kept && exists(kept) ? kept : undefined;
 }
 
 /** Kayıtlı en uzun ara adım: kaç parça hazır, o adımın fotoğrafı. */
